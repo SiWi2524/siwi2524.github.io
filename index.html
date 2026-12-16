@@ -921,6 +921,7 @@ dialog.more button.mi svg{color:var(--bad)}
     <div class="field"><label for="pOwner">Who's reaching out</label><select class="in" id="pOwner"></select></div>
     <div class="field"><label for="pStatus">Where they are</label><select class="in" id="pStatus"></select></div>
   </div>
+  <div class="field"><label for="pEvents">Events they've come to</label><input class="in" id="pEvents" type="number" inputmode="numeric" min="0" max="99" step="1" value="0"></div>
   <div class="field"><label for="pNotes">Notes</label><textarea class="in" id="pNotes" maxlength="1000" placeholder="How you met, friends in the chapter, what they're into"></textarea></div>
   <div class="foot"><button type="button" class="btn danger left" id="pDel" hidden>Delete</button><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="pSave">Add prospect</button></div>
 </form></dialog>
@@ -1456,14 +1457,14 @@ function renderProspects(){
 function prospectDialog(p){
   proEditing=p?p.id:null;
   $('#dProH').textContent=p?'Edit prospect':'Add prospect';$('#pSave').textContent=p?'Save changes':'Add prospect';
-  $('#pName').value=p?p.name:'';$('#pGrade').value=p&&p.grade||'';$('#pSchool').value=p&&p.school||'';$('#pContact').value=p&&p.contact||'';$('#pNotes').value=p&&p.notes||'';
+  $('#pName').value=p?p.name:'';$('#pGrade').value=p&&p.grade||'';$('#pSchool').value=p&&p.school||'';$('#pContact').value=p&&p.contact||'';$('#pNotes').value=p&&p.notes||'';$('#pEvents').value=String(p?(+p.events||0):0);
   $('#pOwner').innerHTML=ownerOpts(p?p.owner:me,'No one yet');$('#pStatus').innerHTML=stageOpts(p?stageOf(p):'new');$('#pDel').hidden=!p;
   openDlg($('#dProspect'));setTimeout(()=>$('#pName').focus(),30);
 }
 $('#fPro').addEventListener('submit',e=>{e.preventDefault();const n=$('#pName').value.trim();if(!n)return;
-  const f={name:n,grade:$('#pGrade').value,school:$('#pSchool').value.trim(),contact:$('#pContact').value.trim(),owner:$('#pOwner').value,status:$('#pStatus').value,notes:$('#pNotes').value.trim()};
+  const f={name:n,grade:$('#pGrade').value,school:$('#pSchool').value.trim(),contact:$('#pContact').value.trim(),owner:$('#pOwner').value,status:$('#pStatus').value,notes:$('#pNotes').value.trim(),events:String(Math.max(0,Math.min(99,Math.round(+$('#pEvents').value||0))))};
   if(proEditing){db.update('prospects',proEditing,f);toast('Saved.')}
-  else{if(S.prospects.some(p=>nkey(p.name)===nkey(n))){toast(n+' is already on the list.');return}db.add('prospects',Object.assign(f,{events:'0',last:'',by:me,at:Date.now()}));toast(n+' added.')}
+  else{if(S.prospects.some(p=>nkey(p.name)===nkey(n))){toast(n+' is already on the list.');return}db.add('prospects',Object.assign(f,{last:'',by:me,at:Date.now()}));toast(n+' added.')}
   closeDlg($('#dProspect'))});
 $('#pDel').addEventListener('click',()=>{const p=S.prospects.find(x=>x.id===proEditing);closeDlg($('#dProspect'));if(p)removeItem('prospects',p)});
 $('#pStages').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;pf=b.dataset.pf;renderProspects()});
@@ -1941,8 +1942,8 @@ $('#main').addEventListener('click',e=>{
   if(a==='edit'){taskDialog(item);return}
   if(a==='pedit'){prospectDialog(item);return}
   if(a==='bedit'){budgetDialog(item);return}
-  if(a==='pcontact'){const st=stageOf(item);db.update('prospects',id,{last:TODAY,status:st==='new'?'contacted':st});toast('Logged. '+String(item.name).split(' ')[0]+' was reached out to today.');return}
-  if(a==='pcame'){const st=stageOf(item);db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.');return}
+  if(a==='pcontact'){const st=stageOf(item);undo={c,id,data:Object.assign({},item)};delete undo.data.id;db.update('prospects',id,{last:TODAY,status:st==='new'?'contacted':st});toast('Logged. '+String(item.name).split(' ')[0]+' was reached out to today.',true);return}
+  if(a==='pcame'){const st=stageOf(item);undo={c,id,data:Object.assign({},item)};delete undo.data.id;db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.',true);return}
   if(a==='toggle'){db.update('tasks',id,{status:b.checked?'done':'todo'});if(b.checked)toast('Nice. Task marked done.');return}
   if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
   if(a==='planners'){planFor=id;$('#plTitle').textContent='Planners for '+(item.name||'this event');$('#plList').innerHTML=planBoxes(plans(item));openDlg($('#dPlan'));return}
@@ -1972,7 +1973,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='27';
+const BUILD='28';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
