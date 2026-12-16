@@ -1,4 +1,0 @@
-# The board hub is private. Search engines have nothing to index here.
-User-agent: *
-Disallow: /
-Allow: /llms.txt
