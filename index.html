@@ -476,7 +476,7 @@ dialog.more a,dialog.more button.mi{display:flex;align-items:center;gap:14px;wid
 dialog.more a.on{color:var(--acc);background:var(--accBg)}
 dialog.more a svg,dialog.more button.mi svg{color:var(--mut)}
 dialog.more a.on svg{color:var(--acc)}
-dialog.more .count{margin-left:auto}
+dialog.more .count{margin-left:auto;background:var(--accBg);color:var(--acc);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
 dialog.more hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 dialog.more button.mi{color:var(--bad)}
 dialog.more button.mi svg{color:var(--bad)}
@@ -1972,7 +1972,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='26';
+const BUILD='27';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
