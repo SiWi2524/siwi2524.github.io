@@ -1046,7 +1046,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
 </form></dialog>
 
 <dialog id="dEvent"><form id="fEv" method="dialog">
-  <h2>Add event</h2>
+  <h2 id="evTitle">Add event</h2>
   <div class="field"><label for="eName">Name</label><input class="in" id="eName" required maxlength="160" placeholder="Big Littles overnight"></div>
   <div class="row2">
     <div class="field"><label for="eDate">Date</label><input class="in" type="date" id="eDate" required></div>
@@ -1054,7 +1054,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   </div>
   <div class="field"><label id="eOwnerL">Planners</label><div class="plist" id="eOwner" role="group" aria-labelledby="eOwnerL"></div></div>
   <div class="field"><label for="eNote">Notes</label><input class="in" id="eNote" maxlength="300" placeholder="Location, time or anything to know"></div>
-  <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Add event</button></div>
+  <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="evSubmit">Add event</button></div>
 </form></dialog>
 
 <dialog id="dPlan"><form id="fPlan" method="dialog">
@@ -1172,7 +1172,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   </div>
   <div class="sect" id="xAdd"><b>Add to your calendar</b><div class="addcal" id="xLinks"></div></div>
   <div class="sect" id="xSeries"><b>Add every board meeting (every other Tuesday)</b><div class="addcal" id="xSeriesLinks"></div></div>
-  <div class="foot"><button type="button" class="btn danger left" id="xDel" hidden>Delete event</button><button type="button" class="btn" data-close>Close</button></div>
+  <div class="foot"><button type="button" class="btn danger left" id="xDel" hidden>Delete event</button><button type="button" class="btn" id="xEdit" hidden>Edit event</button><button type="button" class="btn" data-close>Close</button></div>
 </form></dialog>
 
 <div class="gate" id="gate" hidden>
@@ -1572,7 +1572,7 @@ function openDetail(key){
   $('#xPlanner').textContent=it.owner?planWord(it)+': '+plans(it).join(', '):'';$('#xOwnerRow').hidden=!it.owner;
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
-  $('#xDel').hidden=m;$('#xDel').dataset.key=key;
+  $('#xDel').hidden=m;$('#xDel').dataset.key=key;$('#xEdit').hidden=m;$('#xEdit').dataset.key=key;
   $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);bbyoStamp(key);
   ckEvent=it.kind==='event'?it.id:'';renderChecklist();fillAfter(it);
   openDlg($('#dDetail'));
@@ -1628,6 +1628,11 @@ function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stri
 ['#hoStart','#hoEnd','#hoAdv','#hoPlans'].forEach(id=>$(id).addEventListener('input',()=>{hostSave();hostRender()}));
 $('#hoCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;const t=hostText(e,false);copyText(t).then(ok=>toast(ok?(t.includes('[')?'Copied. Fill in the [brackets] before you send it.':'Copied. Paste it into your message to the parent host.'):'Couldn\'t copy here. Try again from your browser.'))});
 $('#xBbyoCopy').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xBbyoCopy').dataset.key);if(!e)return;copyText(bbyoText(e)).then(ok=>toast(ok?'Copied. Paste it into MyBBYO\'s New event form.':'Couldn\'t copy here. Try again from your browser.'))});
+let evEditId='';
+function evMode(e){evEditId=e?e.id:'';$('#evTitle').textContent=e?'Edit event':'Add event';$('#evSubmit').textContent=e?'Save changes':'Add event'}
+$('#xEdit').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xEdit').dataset.key);if(!e)return;closeDlg($('#dDetail'));evMode(e);
+  $('#eName').value=e.name||'';$('#eDate').value=e.date||'';$('#eType').value=e.type==='blackout'?'blackout':'event';$('#eNote').value=e.note||'';$('#eOwner').innerHTML=planBoxes(plans(e));openDlg($('#dEvent'))});
+$('#dEvent').addEventListener('close',()=>{if(evEditId){evMode(null);['#eName','#eDate','#eNote'].forEach(s=>$(s).value='')}});
 $('#xDel').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xDel').dataset.key);closeDlg($('#dDetail'));if(e)removeItem('events',e)});
 function renderCal(){
   const y=+calM.slice(0,4),mo=+calM.slice(5,7)-1;
@@ -2184,6 +2189,7 @@ let planFor='';
 $('#fPlan').addEventListener('submit',e=>{e.preventDefault();const ev=S.events.find(x=>x.id===planFor);closeDlg($('#dPlan'));if(!ev)return;const v=pickedPlans($('#plList'));if(v===plans(ev).join(', '))return;
   db.update('events',ev.id,{owner:v});toast(v?'Planners saved: '+plansShort({owner:v})+'.':'Planners cleared.')});
 $('#fEv').addEventListener('submit',e=>{e.preventDefault();const n=$('#eName').value.trim(),d=$('#eDate').value;if(!n||!okDate(d))return;
+  if(evEditId){const id=evEditId;db.update('events',id,{date:d,name:n,type:$('#eType').value,owner:pickedPlans($('#eOwner')),note:$('#eNote').value.trim()});closeDlg($('#dEvent'));toast('Event updated.');return}
   db.add('events',{date:d,name:n,type:$('#eType').value,owner:pickedPlans($('#eOwner')),note:$('#eNote').value.trim(),at:Date.now()});
   ['#eName','#eDate','#eNote'].forEach(s=>$(s).value='');closeDlg($('#dEvent'));toast('Event added.')});
 $('#fMem').addEventListener('submit',e=>{e.preventDefault();const n=$('#mName').value.trim();if(!n)return;
@@ -2220,7 +2226,7 @@ $('#main').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;
   if(a==='newTask'){taskDialog(null);return}
-  if(a==='newEvent'){$('#eOwner').innerHTML=planBoxes([]);openDlg($('#dEvent'));return}
+  if(a==='newEvent'){evMode(null);$('#eOwner').innerHTML=planBoxes([]);openDlg($('#dEvent'));return}
   if(a==='newMember'){openDlg($('#dMember'));return}
   if(a==='newProspect'){prospectDialog(null);return}
   if(a==='newBudget'){budgetDialog(null);return}
@@ -2268,7 +2274,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='36';
+const BUILD='37';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
