@@ -1162,7 +1162,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <div class="field"><label for="rcChange">What to change next time</label><textarea class="in" id="rcChange" rows="2" maxlength="2000"></textarea></div>
     <div class="r2"><small class="hint" id="rcHint"></small><button type="button" class="btn sm pri" id="rcSave">Save recap</button></div>
   </div>
-  <div class="sect" id="xBbyo"><b>Post on MyBBYO</b><div class="r2"><small class="hint">Copies this event's details in the order MyBBYO's New event form asks for them. An advisor approves it before it goes live.</small><button type="button" class="btn sm" id="xBbyoCopy">Copy for MyBBYO</button></div></div>
+  <div class="sect" id="xBbyo"><b>Post on MyBBYO</b><div class="r2"><small class="hint">Copies this event's details in the order MyBBYO's New event form asks for them. With the SiWi MyBBYO add-on, MyBBYO's form fills itself in. An advisor approves it before it goes live.</small><button type="button" class="btn sm" id="xBbyoCopy">Copy for MyBBYO</button></div></div>
   <div class="sect" id="xHost"><div class="ckhead"><b>Parent host message</b><span class="pill" id="xHostDue"></span></div>
     <small class="hint">Send this to the parent host by Monday of the event's week. It fills in from the event; anything in [brackets] still needs you.</small>
     <div class="row2"><div class="field"><label for="hoStart">Start time</label><input class="in" id="hoStart" maxlength="40" placeholder="6 PM"></div><div class="field"><label for="hoEnd">End time</label><input class="in" id="hoEnd" maxlength="40" placeholder="8:30 AM"></div></div>
@@ -1573,7 +1573,7 @@ function openDetail(key){
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
   $('#xDel').hidden=m;$('#xDel').dataset.key=key;
-  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);
+  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);bbyoStamp(key);
   ckEvent=it.kind==='event'?it.id:'';renderChecklist();fillAfter(it);
   openDlg($('#dDetail'));
 }
@@ -1598,6 +1598,7 @@ function bbyoText(e){
   const d=fmt(e.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   return ['Event name: '+e.name,'Chapter: Simon Wiesenthal AZA #2524 (SiWi)','Start: '+d+' (set the start time)','End: (set the end date and time)','Location: (general area only, share the address separately)','Description: '+(e.note||e.name)+(plans(e).length?'\nPlanners: '+plans(e).join(', '):'')].join('\n');
 }
+function bbyoStamp(key){const e=S.events.find(x=>'e:'+x.id===key);const b=$('#xBbyoCopy');if(!e){delete b.dataset.bbyo;return}let h={};try{h=JSON.parse(ls('siwi-host-'+e.id)||'{}')}catch(_){}const t=hostTimes(e.note);b.dataset.bbyo=JSON.stringify({name:e.name,date:e.date,start:h.start!=null&&h.start!==''?h.start:t[0],end:h.end!=null&&h.end!==''?h.end:t[1],description:e.note||e.name})}
 function copyText(t){
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>true,()=>fallbackCopy(t));
   return Promise.resolve(fallbackCopy(t));
@@ -1623,7 +1624,7 @@ function hostText(e,mark){
   return L('Hi! Thank you for agreeing to supervise the SiWi event this '+day+', '+date+', from ')+v($('#hoStart').value,'start time')+L(' to ')+v($('#hoEnd').value,'end time')+L('. We are grateful for your support. My name is ')+v(me,'name')+L(' and I am ')+v(myRole(),'position')+L(' of SiWi. I am also adding our volunteer adult advisor, ')+v($('#hoAdv').value,'advisor name')+L(', to this conversation.\n\nAs the adult supervisor for our event, you are the one we will go to for emergencies. There is no need to be with us the whole time, but our teens should be aware that you are home. We recommend that you welcome teens and show your presence intermittently throughout the event. As a reminder: any firearms, alcohol, tobacco products, and medication should be secured and not be accessed by teens during the event. We also recommend that you limit any one-on-one contact with a singular teen whenever possible and any contact with teens should be in an open space.\n\nShould we leave the house for any reason during the event, we are asking you to accompany us. We plan to ')+v($('#hoPlans').value,'any plans for the event')+L(' and will let you know when we want to leave.\n\nThe above reminders are BBYO policy and part of the peace of mind that we want to provide to all families. Thank you again for your help, we couldn\'t do this without you! Please confirm that you have read and understand these guidelines.');
 }
 function hostRender(){const e=hostEv();if(!e)return;$('#hoText').innerHTML=hostText(e,true)}
-function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stringify({start:$('#hoStart').value,end:$('#hoEnd').value,plans:$('#hoPlans').value}));ls('siwi-advisor',$('#hoAdv').value.trim()||null)}
+function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stringify({start:$('#hoStart').value,end:$('#hoEnd').value,plans:$('#hoPlans').value}));ls('siwi-advisor',$('#hoAdv').value.trim()||null);bbyoStamp(hostKey)}
 ['#hoStart','#hoEnd','#hoAdv','#hoPlans'].forEach(id=>$(id).addEventListener('input',()=>{hostSave();hostRender()}));
 $('#hoCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;const t=hostText(e,false);copyText(t).then(ok=>toast(ok?(t.includes('[')?'Copied. Fill in the [brackets] before you send it.':'Copied. Paste it into your message to the parent host.'):'Couldn\'t copy here. Try again from your browser.'))});
 $('#xBbyoCopy').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xBbyoCopy').dataset.key);if(!e)return;copyText(bbyoText(e)).then(ok=>toast(ok?'Copied. Paste it into MyBBYO\'s New event form.':'Couldn\'t copy here. Try again from your browser.'))});
@@ -2267,7 +2268,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='35';
+const BUILD='36';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
