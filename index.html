@@ -1329,7 +1329,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render();bbyoSync()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1722,6 +1722,23 @@ function dueRender(){
   const next=steps.find(x=>!x.done&&daysTo(x.d)>=0)||steps.find(x=>!x.done);
   $('#xDueNext').textContent=next?'Next: '+next.t.replace(/ for approval| on WhatsApp/,'')+(daysTo(next.d)<0?' (late)':''):'All done';
   $('#xDueNext').className='pill'+(!next?' ok':daysTo(next.d)<0?' warn':'');
+}
+let BBYO_SYNC=null;
+window.addEventListener('message',ev=>{const d=ev.data;if(ev.source!==window||ev.origin!==location.origin||!d||!Array.isArray(d.siwiBbyoStatus))return;BBYO_SYNC=d.siwiBbyoStatus.slice(0,60);bbyoSync()});
+function bbyoSync(){
+  if(!loaded||!BBYO_SYNC||busy||!bbyoOn())return;
+  const items=BBYO_SYNC,words=s=>new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&w!=='siwi'));
+  BBYO_SYNC=null;const done=[];
+  items.forEach(x=>{
+    if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!(x.status==='submitted'||x.status==='approved'))return;
+    const c=S.events.filter(e=>e.date===x.date&&e.type!=='blackout');if(!c.length)return;
+    const w=words(x.name),score=e=>[...words(e.name)].filter(t=>w.has(t)).length;
+    const e=c.length===1?c[0]:c.slice().sort((a,b)=>score(b)-score(a))[0];
+    if(c.length>1&&!score(e))return;
+    const cur=String(e.bbyo||'');if(cur===x.status||cur==='na'||(cur==='approved'&&x.status==='submitted'))return;
+    db.update('events',e.id,{bbyo:x.status});done.push(e.name+' ('+BBYO_LABEL[x.status]+')');
+  });
+  if(done.length)toast('From MyBBYO: '+done.join(', ')+'.');
 }
 function bbyoStOpen(){const e=hostEv(),sel=$('#xBbyoSt');sel.hidden=!e||!bbyoOn();if(e)sel.value=BBYO_LABEL[e.bbyo]?String(e.bbyo):''}
 $('#xBbyoSt').addEventListener('change',()=>{const e=hostEv();if(!e)return;const v=$('#xBbyoSt').value;db.update('events',e.id,{bbyo:v});e.bbyo=v;toast(v?'MyBBYO status: '+BBYO_LABEL[v]+'.':'MyBBYO status cleared.');dueRender();waRender()});
@@ -2378,7 +2395,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='42';
+const BUILD='43';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
