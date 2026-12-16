@@ -876,6 +876,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
             <h2 id="calTitle"></h2>
             <button type="button" class="btn sm" data-act="calToday">Today</button>
             <button type="button" class="btn sm" data-act="calExport" title="Download every event and board meeting as one calendar file">Add all to my calendar</button>
+            <button type="button" class="btn sm" data-act="calFeed" id="calFeedBtn" hidden title="A link your calendar app keeps in sync with the hub">Live calendar link</button>
             <div class="legend"><span><i class="event"></i>Event</span><span><i class="meeting"></i>Board meeting</span><span><i class="blackout"></i>Blackout</span></div>
           </div>
           <div class="calgrid" id="calGrid"></div>
@@ -1083,6 +1084,16 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Send proposal</button></div>
 </form></dialog>
 
+<dialog id="dFeed"><form method="dialog">
+  <h2>Live calendar link</h2>
+  <p style="margin:6px 0 14px;color:var(--mut)">Add this link to your calendar app once. It checks the hub for changes on its own, so new and edited events show up by themselves. Anyone with the link can see the calendar, so share it only with the board.</p>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <a class="btn" id="feedApple" href="#">Subscribe on iPhone or Mac</a>
+    <a class="btn" id="feedGoogle" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+    <button type="button" class="btn" id="feedCopy">Copy link</button>
+  </div>
+  <div class="foot"><button type="button" class="btn" data-close>Done</button></div>
+</form></dialog>
 <dialog id="dRes"><form id="fRes" method="dialog">
   <h2 id="dResH">Add link</h2>
   <div class="field"><label for="rsTitle">Name</label><input class="in" id="rsTitle" required maxlength="120" placeholder="BBYO event waiver"></div>
@@ -1258,7 +1269,7 @@ const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#0874
 const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[],comments:[],votes:[],ballots:[],proposals:[],attendance:[],resources:[],recaps:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
-let JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
+let FEED='',JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
 let AIOK=false;
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
@@ -1309,7 +1320,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1560,6 +1571,12 @@ function icsAll(){
   });
   L.push('END:VCALENDAR');
   return {text:L.map(fold).join('\r\n')+'\r\n',count:items.length};
+}
+function openFeed(){
+  if(!FEED)return;
+  $('#feedApple').href=FEED.replace(/^https:/,'webcal:');
+  $('#feedGoogle').href='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(FEED.replace(/^https:/,'webcal:'));
+  openDlg($('#dFeed'));
 }
 function exportCal(){
   if(!loaded){toast('The calendar is still loading.');return}
@@ -2186,6 +2203,7 @@ $('#tbMore').addEventListener('click',()=>openDlg($('#dMore')));
 function openDlg(d){if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
 function closeDlg(d){if(d.close&&d.open)d.close();else d.removeAttribute('open')}
 $$('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>closeDlg(b.closest('dialog'))));
+$('#feedCopy').addEventListener('click',()=>{if(FEED)copyText(FEED).then(ok=>toast(ok?'Link copied. Share it only with the board.':'Could not copy the link.'))});
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg(d)}));
 function taskDialog(t){
   editing=t?t.id:null;
@@ -2264,6 +2282,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='newRes'){resDialog(null);return}
   if(a==='detail'){openDetail(b.dataset.key);return}
   if(a==='calExport'){exportCal();return}
+  if(a==='calFeed'){openFeed();return}
   if(a==='calPrev'||a==='calNext'){const y=+calM.slice(0,4),m=+calM.slice(5,7)-1+(a==='calNext'?1:-1);const d=new Date(y,m,1);calM=iso(d).slice(0,7);calSel=calM===TODAY.slice(0,7)?TODAY:iso(d);renderCal();return}
   if(a==='calToday'){calM=TODAY.slice(0,7);calSel=TODAY;renderCal();return}
   if(a==='prev'||a==='next'){cur=a==='prev'?(cur>FIRST?addDays(cur,-14):cur):addDays(cur,14);filled='';renderMeetings();return}
@@ -2304,7 +2323,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='40';
+const BUILD='41';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
