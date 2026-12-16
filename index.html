@@ -321,7 +321,8 @@ dialog .foot .left{margin-right:auto}
 /* toast */
 .toast{position:fixed;right:20px;bottom:20px;background:#101828;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);z-index:30;box-shadow:var(--shadowLg);font-size:14px}
 .toast button{background:transparent;border:0;color:#9db7ff;font-weight:700;padding:6px 6px;min-height:36px}
-@media(max-width:820px){.toast{left:12px;right:12px;bottom:76px}}
+.toast[popover]{inset:auto;right:20px;bottom:20px;margin:0;border:0;overflow:visible}
+@media(max-width:820px){.toast,.toast[popover]{left:12px;right:12px;bottom:76px}}
 .banner{background:var(--warnBg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:500;font-size:14px}
 
 /* skeleton */
@@ -1013,7 +1014,7 @@ dialog.more button.mi svg{color:var(--bad)}
   </div>
 </div>
 
-<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
+<div class="toast" id="toast" hidden popover="manual" role="status"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
 
 <script>
 {
@@ -1167,9 +1168,11 @@ function put(el,html){
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{for(const id in pending){const el=document.getElementById(id);if(el)put(el,pending[id])}},0));
 function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
+function showToast(){const t=$('#toast');t.hidden=false;if(t.showPopover){try{t.hidePopover()}catch(_){}try{t.showPopover()}catch(_){}}}
+function hideToast(){const t=$('#toast');if(t.hidePopover){try{t.hidePopover()}catch(_){}}t.hidden=true}
 function toast(msg,withUndo){
-  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;$('#toast').hidden=false;
-  clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true;undo=null},6000);
+  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;showToast();
+  clearTimeout(toastT);toastT=setTimeout(()=>{hideToast();undo=null},6000);
 }
 const skel=n=>Array.from({length:n},()=>'<li><div class="body"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px"></div></div></li>').join('');
 const empty=(t,s)=>'<li class="empty"><b>'+esc(t)+'</b>'+(s?esc(s):'')+'</li>';
@@ -1996,7 +1999,7 @@ $('#main').addEventListener('change',e=>{
   const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
   db.update(col.dataset.col,li.dataset.id,{[f]:v}).then(ok=>{if(ok&&f==='email'&&col.dataset.col==='members'&&String(v).trim()){const it=S.members.find(x=>x.id===li.dataset.id);if(it&&nkey(it.name)===nkey(me))toast('Saved. Check '+String(v).trim()+' for a link to verify it.')}});
 });
-$('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)db.set(u.c,u.id,u.data)});
+$('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;hideToast();if(u)db.set(u.c,u.id,u.data)});
 
 document.querySelectorAll('dialog').forEach((d,i)=>{if(d.getAttribute('aria-label')||d.getAttribute('aria-labelledby'))return;const h=d.querySelector('h1,h2');if(h){h.id=h.id||'dlgh'+i;d.setAttribute('aria-labelledby',h.id)}else d.setAttribute('aria-label',{dDetail:'Event details',dSearch:'Search the hub'}[d.id]||'Dialog')});
 show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');render();
@@ -2010,7 +2013,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='33';
+const BUILD='34';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
