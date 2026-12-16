@@ -306,6 +306,8 @@ dialog{border:0;border-radius:14px;padding:0;background:var(--panel);color:var(-
 dialog::backdrop{background:rgba(16,24,40,.45)}
 dialog form{display:grid;gap:16px;padding:22px}
 dialog h2{font-size:18px;font-weight:700}
+.hostmsg{white-space:pre-wrap;line-height:1.5;font-size:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:10px;max-height:260px;overflow:auto}
+.hostmsg mark{background:rgba(255,200,0,.28);color:inherit;border-radius:3px;padding:0 2px}
 dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){dialog .row2{grid-template-columns:1fr}}
 dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
@@ -1161,6 +1163,13 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <div class="r2"><small class="hint" id="rcHint"></small><button type="button" class="btn sm pri" id="rcSave">Save recap</button></div>
   </div>
   <div class="sect" id="xBbyo"><b>Post on MyBBYO</b><div class="r2"><small class="hint">Copies this event's details in the order MyBBYO's New event form asks for them. An advisor approves it before it goes live.</small><button type="button" class="btn sm" id="xBbyoCopy">Copy for MyBBYO</button></div></div>
+  <div class="sect" id="xHost"><div class="ckhead"><b>Parent host message</b><span class="pill" id="xHostDue"></span></div>
+    <small class="hint">Send this to the parent host by Monday of the event's week. It fills in from the event; anything in [brackets] still needs you.</small>
+    <div class="row2"><div class="field"><label for="hoStart">Start time</label><input class="in" id="hoStart" maxlength="40" placeholder="6 PM"></div><div class="field"><label for="hoEnd">End time</label><input class="in" id="hoEnd" maxlength="40" placeholder="8:30 AM"></div></div>
+    <div class="row2"><div class="field"><label for="hoAdv">Adult advisor</label><input class="in" id="hoAdv" maxlength="80" placeholder="Advisor's name"></div><div class="field"><label for="hoPlans">Plans if you leave the house</label><input class="in" id="hoPlans" maxlength="200" placeholder="walk to the park at 8 PM"></div></div>
+    <div class="hostmsg" id="hoText" aria-live="polite"></div>
+    <div class="r2"><small class="hint">Your name and role come from your board card.</small><button type="button" class="btn sm" id="hoCopy">Copy message</button></div>
+  </div>
   <div class="sect" id="xAdd"><b>Add to your calendar</b><div class="addcal" id="xLinks"></div></div>
   <div class="sect" id="xSeries"><b>Add every board meeting (every other Tuesday)</b><div class="addcal" id="xSeriesLinks"></div></div>
   <div class="foot"><button type="button" class="btn danger left" id="xDel" hidden>Delete event</button><button type="button" class="btn" data-close>Close</button></div>
@@ -1564,7 +1573,7 @@ function openDetail(key){
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
   $('#xDel').hidden=m;$('#xDel').dataset.key=key;
-  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;
+  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);
   ckEvent=it.kind==='event'?it.id:'';renderChecklist();fillAfter(it);
   openDlg($('#dDetail'));
 }
@@ -1594,6 +1603,29 @@ function copyText(t){
   return Promise.resolve(fallbackCopy(t));
 }
 function fallbackCopy(t){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}
+function hostTimes(note){const m=String(note||'').match(/\b\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)/gi)||[];return [m[0]||'',m[1]||'']}
+function hostMonday(date){const d=parse(date);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+let hostKey='';
+function hostEv(){return S.events.find(x=>'e:'+x.id===hostKey)}
+function hostOpen(key){
+  hostKey=key;const e=hostEv();if(!e)return;
+  const saved=(()=>{try{return JSON.parse(ls('siwi-host-'+e.id)||'{}')}catch(_){return {}}})(),t=hostTimes(e.note);
+  $('#hoStart').value=saved.start!=null?saved.start:t[0];$('#hoEnd').value=saved.end!=null?saved.end:t[1];
+  $('#hoAdv').value=ls('siwi-advisor');$('#hoPlans').value=saved.plans||'';
+  const mon=hostMonday(e.date),late=Math.round((mon-parse(TODAY))/864e5)<0&&daysTo(e.date)>=0;
+  $('#xHostDue').textContent='Send by '+mon.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('#xHostDue').className='pill'+(late?' warn':'');
+  hostRender();
+}
+function hostText(e,mark){
+  const v=(x,b)=>{x=String(x||'').trim();return x?(mark?esc(x):x):(mark?'<mark>['+b+']</mark>':'['+b+']')};
+  const L=t=>mark?esc(t):t,day=fmt(e.date,{weekday:'long'}),date=fmt(e.date,{month:'long',day:'numeric'});
+  return L('Hi! Thank you for agreeing to supervise the SiWi event this '+day+', '+date+', from ')+v($('#hoStart').value,'start time')+L(' to ')+v($('#hoEnd').value,'end time')+L('. We are grateful for your support. My name is ')+v(me,'name')+L(' and I am ')+v(myRole(),'position')+L(' of SiWi. I am also adding our volunteer adult advisor, ')+v($('#hoAdv').value,'advisor name')+L(', to this conversation.\n\nAs the adult supervisor for our event, you are the one we will go to for emergencies. There is no need to be with us the whole time, but our teens should be aware that you are home. We recommend that you welcome teens and show your presence intermittently throughout the event. As a reminder: any firearms, alcohol, tobacco products, and medication should be secured and not be accessed by teens during the event. We also recommend that you limit any one-on-one contact with a singular teen whenever possible and any contact with teens should be in an open space.\n\nShould we leave the house for any reason during the event, we are asking you to accompany us. We plan to ')+v($('#hoPlans').value,'any plans for the event')+L(' and will let you know when we want to leave.\n\nThe above reminders are BBYO policy and part of the peace of mind that we want to provide to all families. Thank you again for your help, we couldn\'t do this without you! Please confirm that you have read and understand these guidelines.');
+}
+function hostRender(){const e=hostEv();if(!e)return;$('#hoText').innerHTML=hostText(e,true)}
+function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stringify({start:$('#hoStart').value,end:$('#hoEnd').value,plans:$('#hoPlans').value}));ls('siwi-advisor',$('#hoAdv').value.trim()||null)}
+['#hoStart','#hoEnd','#hoAdv','#hoPlans'].forEach(id=>$(id).addEventListener('input',()=>{hostSave();hostRender()}));
+$('#hoCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;const t=hostText(e,false);copyText(t).then(ok=>toast(ok?(t.includes('[')?'Copied. Fill in the [brackets] before you send it.':'Copied. Paste it into your message to the parent host.'):'Couldn\'t copy here. Try again from your browser.'))});
 $('#xBbyoCopy').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xBbyoCopy').dataset.key);if(!e)return;copyText(bbyoText(e)).then(ok=>toast(ok?'Copied. Paste it into MyBBYO\'s New event form.':'Couldn\'t copy here. Try again from your browser.'))});
 $('#xDel').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xDel').dataset.key);closeDlg($('#dDetail'));if(e)removeItem('events',e)});
 function renderCal(){
@@ -2235,7 +2267,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='34';
+const BUILD='35';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
