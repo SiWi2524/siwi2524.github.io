@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#3a8260"/>
+      <stop offset="0.6" stop-color="#2f7350"/>
+      <stop offset="1" stop-color="#235c40"/>
+    </radialGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.22" stop-color="#dfe6e2"/>
+      <stop offset="0.45" stop-color="#9fb0a7"/>
+      <stop offset="0.6" stop-color="#f7faf8"/>
+      <stop offset="0.82" stop-color="#b3c0b9"/>
+      <stop offset="1" stop-color="#eef3f0"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.6"/>
+    </filter>
+    <clipPath id="sq"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="64" height="64" fill="url(#bg)"/>
+    <rect x="0.8" y="0.8" width="62.4" height="62.4" rx="13.3" fill="none" stroke="url(#chrome)" stroke-opacity="0.55" stroke-width="1.6"/>
+    <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round" opacity="0.85" filter="url(#glow)">
+      <path d="M32 8 52.8 44H11.2Z"/>
+      <path d="M32 56 11.2 20h41.6Z"/>
+    </g>
+    <g fill="none" stroke="url(#chrome)" stroke-width="6" stroke-linejoin="round">
+      <path d="M32 8 52.8 44H11.2Z"/>
+      <path d="M32 56 11.2 20h41.6Z"/>
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round">
+      <path d="M32 8 52.8 44H11.2Z"/>
+      <path d="M32 56 11.2 20h41.6Z"/>
+    </g>
+  </g>
+</svg>
+
