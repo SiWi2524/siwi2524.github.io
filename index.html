@@ -173,6 +173,8 @@ textarea.notes{width:100%;min-height:200px;resize:vertical;line-height:1.5}
 .btn.sm{min-height:32px;padding:5px 10px;font-size:13px}
 .btn.danger{color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
+.locrow{display:flex;gap:8px;align-items:center}.locrow .in{flex:1;min-width:0}
+.lochits{display:grid;gap:6px;margin-top:8px}.lochits .btn{justify-content:flex-start;white-space:normal;text-align:left;height:auto}.lochits p{margin:0;color:var(--ink3);font-size:13px}
 .field{display:grid;gap:6px}
 .field label{font-size:13px;font-weight:600;color:var(--ink2)}
 .in{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:9px 12px;min-height:42px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
@@ -1058,7 +1060,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <div class="field"><label for="eType">Kind</label><select class="in" id="eType"><option value="event">Event</option><option value="blackout">Blackout date</option></select></div>
   </div>
   <div class="field"><label id="eOwnerL">Planners</label><div class="plist" id="eOwner" role="group" aria-labelledby="eOwnerL"></div></div>
-  <div class="field"><label for="eLoc">Location</label><input class="in" id="eLoc" maxlength="160" placeholder="Etz Chayim, or a family's home (general area)"></div>
+  <div class="field"><label for="eLoc">Location</label><div class="locrow"><input class="in" id="eLoc" maxlength="160" placeholder="Etz Chayim, or a street address"><button type="button" class="btn sm" id="eLocFind">Find on Google Maps</button></div><div class="lochits" id="eLocHits" hidden></div></div>
   <div class="field"><label for="eNote">Notes</label><input class="in" id="eNote" maxlength="300" placeholder="Location, time or anything to know"></div>
   <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="evSubmit">Add event</button></div>
 </form></dialog>
@@ -1749,7 +1751,18 @@ function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stri
 $('#hoCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;const t=hostText(e,false);copyText(t).then(ok=>toast(ok?(t.includes('[')?'Copied. Fill in the [brackets] before you send it.':'Copied. Paste it into your message to the parent host.'):'Couldn\'t copy here. Try again from your browser.'))});
 $('#xBbyoCopy').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xBbyoCopy').dataset.key);if(!e)return;copyText(bbyoText(e)).then(ok=>toast(ok?'Copied. Paste it into MyBBYO\'s New event form.':'Couldn\'t copy here. Try again from your browser.'))});
 let evEditId='';
-function evMode(e){evEditId=e?e.id:'';$('#evTitle').textContent=e?'Edit event':'Add event';$('#evSubmit').textContent=e?'Save changes':'Add event'}
+let geoSeq=0;
+$('#eLocFind').addEventListener('click',async()=>{const q=$('#eLoc').value.trim(),box=$('#eLocHits'),b=$('#eLocFind');
+  if(q.length<3){toast('Type a place name or street first.');$('#eLoc').focus();return}
+  const n=++geoSeq;b.disabled=true;b.textContent='Looking…';
+  try{const r=await call('geoFind',auth,q);if(n!==geoSeq)return;const H=(Array.isArray(r)?r:[]).slice(0,5);box._hits=H;
+    box.innerHTML=H.length?H.map((h,i)=>'<button type="button" class="btn sm" data-gi="'+i+'">'+esc(geoLabel(h))+'</button>').join('')+'<p>Pick the right one to use the full address.</p>':'<p>Google Maps found nothing for that. Try adding the city.</p>';box.hidden=false}
+  catch(e){if(n!==geoSeq)return;const m=String(e&&e.message||e);if(m.includes('BAD_LOGIN')){failMsg(e);return}box.innerHTML='<p>'+(m==='NETWORK'?'Couldn\'t reach Google Maps. Check your connection and try again.':m.includes('GEO_LIMIT')?'Google Maps lookups are used up for today. Type the address in by hand.':'Google Maps lookup didn\'t work just now. Try again.')+'</p>';box.hidden=false}
+  finally{if(n===geoSeq){b.disabled=false;b.textContent='Find on Google Maps'}}});
+function geoLabel(h){const a=String(h&&h.address||'');const nm=String(h&&h.name||'');return (nm&&!a.toLowerCase().startsWith(nm.toLowerCase())?nm+', ':'')+a}
+$('#eLocHits').addEventListener('click',e=>{const t=e.target.closest('[data-gi]');if(!t)return;const box=$('#eLocHits'),h=(box._hits||[])[+t.dataset.gi];if(!h)return;
+  $('#eLoc').value=geoLabel(h).slice(0,160);box.hidden=true;box.innerHTML='';toast(h.zip?'Full address added, with ZIP '+h.zip+'.':'Address added. Google Maps had no ZIP for it.')});
+function evMode(e){geoSeq++;$('#eLocHits').hidden=true;$('#eLocHits').innerHTML='';evEditId=e?e.id:'';$('#evTitle').textContent=e?'Edit event':'Add event';$('#evSubmit').textContent=e?'Save changes':'Add event'}
 $('#xEdit').addEventListener('click',()=>{const e=S.events.find(x=>'e:'+x.id===$('#xEdit').dataset.key);if(!e)return;closeDlg($('#dDetail'));evMode(e);
   $('#eName').value=e.name||'';$('#eDate').value=e.date||'';$('#eType').value=e.type==='blackout'?'blackout':'event';$('#eNote').value=e.note||'';$('#eLoc').value=e.location||'';$('#eOwner').innerHTML=planBoxes(plans(e));openDlg($('#dEvent'))});
 $('#dEvent').addEventListener('close',()=>{if(evEditId){evMode(null);['#eName','#eDate','#eNote','#eLoc'].forEach(s=>$(s).value='')}});
@@ -2397,7 +2410,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='44';
+const BUILD='45';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
