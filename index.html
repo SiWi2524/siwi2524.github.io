@@ -1225,13 +1225,14 @@ const tComments=id=>S.comments.filter(c=>c.task===id).sort((a,b)=>(a.at||0)-(b.a
 function prioPill(t){return t.priority==='high'&&open(t)?'<span class="pill bad">High</span>':t.priority==='low'&&open(t)?'<span class="pill">Low</span>':''}
 function taskRow(t){
   const st=s=>[['todo','To do'],['doing','In progress'],['done','Done']].map(([v,l])=>'<option value="'+v+'"'+(v===(s||'todo')?' selected':'')+'>'+l+'</option>').join('');
+  const tl=esc(t.title+(t.owner?' ('+String(t.owner).split(' ')[0]+')':''));
   return '<li class="'+(open(t)?'':'done')+'" data-id="'+esc(t.id)+'">'
-    +'<input type="checkbox" class="chk" data-act="toggle" aria-label="Mark done: '+esc(t.title)+'"'+(open(t)?'':' checked')+'>'
-    +'<div class="body"><button type="button" class="title" data-act="edit">'+esc(t.title)+'</button>'+(t.notes?'<div class="sub">'+esc(String(t.notes).slice(0,140))+'</div>':'')+(()=>{const n=tComments(t.id).length;return n?'<button type="button" class="ccount" data-act="edit">'+n+(n===1?' comment':' comments')+'</button>':''})()+'</div>'
+    +'<input type="checkbox" class="chk" data-act="toggle" aria-label="Mark done: '+tl+'"'+(open(t)?'':' checked')+'>'
+    +'<div class="body"><button type="button" class="title" data-act="edit" aria-label="Open task: '+tl+'">'+esc(t.title)+'</button>'+(t.notes?'<div class="sub">'+esc(String(t.notes).slice(0,140))+'</div>':'')+(()=>{const n=tComments(t.id).length;return n?'<button type="button" class="ccount" data-act="edit">'+n+(n===1?' comment':' comments')+'</button>':''})()+'</div>'
     +'<div class="ctl">'+prioPill(t)+dueBadge(t)+av(t.owner)
-    +'<select class="in sm st" data-f="status" data-s="'+esc(t.status||'todo')+'" aria-label="Status">'+st(t.status)+'</select>'
-    +'<select class="in sm" data-f="owner" aria-label="Owner"'+(canAssign(t)?'':' disabled title="Only '+esc(t.by?String(t.by).split(' ')[0]+' or the Godol':'the Godol')+' can change the owner"')+'>'+ownerOpts(t.owner)+'</select>'
-    +'<button class="del" type="button" data-act="del" aria-label="Delete task">'+ic('trash')+'</button></div></li>';
+    +'<select class="in sm st" data-f="status" data-s="'+esc(t.status||'todo')+'" aria-label="Status: '+tl+'">'+st(t.status)+'</select>'
+    +'<select class="in sm" data-f="owner" aria-label="Owner: '+tl+'"'+(canAssign(t)?'':' disabled title="Only '+esc(t.by?String(t.by).split(' ')[0]+' or the Godol':'the Godol')+' can change the owner"')+'>'+ownerOpts(t.owner)+'</select>'
+    +'<button class="del" type="button" data-act="del" aria-label="Delete task: '+tl+'">'+ic('trash')+'</button></div></li>';
 }
 function renderTasks(){
   const openN=S.tasks.filter(open).length,doneN=S.tasks.length-openN;
@@ -1996,7 +1997,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='30';
+const BUILD='31';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
