@@ -992,14 +992,19 @@ dialog.more button.mi svg{color:var(--bad)}
     <form id="sForm" class="gbox" hidden>
       <h2>Set up your PIN</h2>
       <div class="field"><label for="sName">Name</label><input class="in" type="text" id="sName" autocomplete="username" required maxlength="60"></div>
-      <div class="field"><label for="sEmail">Email, for task alerts. We'll send a link to verify it.</label><input class="in" type="email" id="sEmail" autocomplete="email" required maxlength="120"></div>
+      <div class="field"><label for="sEmail">Email. We'll send a code to check it's yours.</label><input class="in" type="email" id="sEmail" autocomplete="email" required maxlength="120"></div>
       <div class="field"><label for="sCode">Board code</label><input class="in" type="password" id="sCode" autocomplete="off" required></div>
       <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="field"><label for="sPin">New PIN</label><input class="in" type="password" id="sPin" inputmode="numeric" autocomplete="new-password" required maxlength="8" placeholder="4 to 8 digits"></div>
         <div class="field"><label for="sPin2">Confirm PIN</label><input class="in" type="password" id="sPin2" inputmode="numeric" autocomplete="new-password" required maxlength="8"></div>
       </div>
+      <div id="sStep2" hidden style="display:grid;gap:8px">
+        <p class="lead" id="sLead"></p>
+        <div class="field"><label for="sVCode">Code from the email</label><input class="in" type="text" id="sVCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></div>
+      </div>
       <p class="gerr" id="sErr" hidden></p>
-      <button class="btn pri" id="sBtn">Set up and sign in</button>
+      <button class="btn pri" id="sBtn">Email me a code</button>
+      <button type="button" class="linkbtn" id="sResend" hidden>Send a new code</button>
       <button type="button" class="linkbtn" id="toSignIn">I already have a PIN</button>
     </form>
   </div>
@@ -1085,9 +1090,11 @@ const db={
 
 // sign-in
 function gate(msg){$('#gate').hidden=false;$('#sForm').hidden=true;$('#fgForm').hidden=true;$('#gForm').hidden=false;$('#gName').value=auth.name||'';$('#gPin').value='';$('#gErr').textContent=msg;$('#gErr').hidden=!msg;setTimeout(()=>(auth.name?$('#gPin'):$('#gName')).focus(),50)}
-function setupView(msg){$('#gForm').hidden=true;$('#fgForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>$('#sName').focus(),50)}
-$('#toSetup').addEventListener('click',()=>setupView(''));
-$('#toSignIn').addEventListener('click',()=>gate(''));
+let sSent=false;
+function setupStep(sent,lead){sSent=sent;$('#sStep2').hidden=!sent;$('#sResend').hidden=!sent;['#sName','#sEmail','#sCode','#sPin','#sPin2'].forEach(s=>$(s).readOnly=sent);$('#sBtn').textContent=sent?'Finish and sign in':'Email me a code';if(lead)$('#sLead').textContent=lead;if(!sent)$('#sVCode').value=''}
+function setupView(msg){$('#gForm').hidden=true;$('#fgForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>(sSent?$('#sVCode'):$('#sName')).focus(),50)}
+$('#toSetup').addEventListener('click',()=>{setupStep(false);setupView('')});
+$('#toSignIn').addEventListener('click',()=>{setupStep(false);gate('')});
 // forgot your PIN
 let fgSent=false;
 const FG_ERR={NOT_ON_BOARD:'That name isn\'t on the board. Check the spelling, or ask Avi.',NO_EMAIL:'The board doesn\'t have an email for you yet. Ask Avi to add it on the Board page, or to reset your PIN.',NOT_VERIFIED:'Your email isn\'t verified yet, so a code can\'t be sent. Ask Avi to reset your PIN, then verify your email from the Board page.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',BAD_RESET_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.'};
@@ -1114,16 +1121,26 @@ $('#fgForm').addEventListener('submit',async e=>{e.preventDefault();if(!fgSent){
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#gName').value.trim(),p=$('#gPin').value.trim();if(!n||!p)return;
   auth={name:n,pin:p};ls('siwi-name',n);ls('siwi-pin',p);$('#gErr').hidden=true;$('#gBtn').textContent='Signing in…';$('#gBtn').disabled=true;
   refresh().finally(()=>{$('#gBtn').textContent='Sign in';$('#gBtn').disabled=false})});
-const SETUP_ERR={BAD_EMAIL:'That email doesn\'t look right. Check it and try again.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.',BAD_CODE:'That board code didn\'t work. Check it with Avi.',NOT_ON_BOARD:'That name isn\'t on the board yet. Ask Avi to add you, using the same spelling.',ALREADY_SET:'You already have a PIN. Sign in with it, or ask Avi to reset it.',NO_PASSCODE_SET:'The board code hasn\'t been set up yet. Ask Avi.',LOCKED:'Too many tries. Wait 10 minutes, then try again.'};
-$('#sForm').addEventListener('submit',async e=>{e.preventDefault();
+const SETUP_ERR={BAD_EMAIL:'That email doesn\'t look right. Check it and try again.',NEED_EMAIL:'Type your email so we can send you a code.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.',BAD_CODE:'That board code didn\'t work. Check it with Avi.',NOT_ON_BOARD:'That name isn\'t on the board yet. Ask Avi to add you, using the same spelling.',ALREADY_SET:'You already have a PIN. Sign in with it, or ask Avi to reset it.',NO_PASSCODE_SET:'The board code hasn\'t been set up yet. Ask Avi.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',BAD_SETUP_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.'};
+const setupFail=err=>{const m=String(err&&err.message||err);const k=Object.keys(SETUP_ERR).find(k=>m.includes(k));if(k==='CODE_EXPIRED'||k==='ALREADY_SET')setupStep(false);setupView(k?SETUP_ERR[k]:'That didn\'t work just now. Try again in a moment.')};
+async function setupSend(){
   const n=$('#sName').value.trim(),c=$('#sCode').value.trim(),p=$('#sPin').value.trim(),p2=$('#sPin2').value.trim(),em=$('#sEmail').value.trim();
-  if(!n||!c||!p)return;
+  if(!n||!c||!p){setupView('Fill in your name, the board code and a PIN.');return}
+  if(!em){setupView('Type your email so we can send you a code.');return}
   if(!/^\d{4,8}$/.test(p)){setupView('Your PIN needs to be 4 to 8 digits.');return}
   if(p!==p2){setupView('The two PINs don\'t match.');return}
-  $('#sBtn').textContent='Setting up…';$('#sBtn').disabled=true;
-  try{const name=await call('setupPin',n,c,p,em);auth={name:name||n,pin:p};ls('siwi-name',auth.name);ls('siwi-pin',p);$('#sCode').value='';$('#sPin').value='';$('#sPin2').value='';$('#sEmail').value='';await refresh()}
-  catch(err){const m=String(err&&err.message||err);const k=Object.keys(SETUP_ERR).find(k=>m.includes(k));setupView(k?SETUP_ERR[k]:'That didn\'t work just now. Try again in a moment.')}
-  finally{$('#sBtn').textContent='Set up and sign in';$('#sBtn').disabled=false}});
+  $('#sBtn').disabled=true;$('#sResend').disabled=true;$('#sBtn').textContent='Sending…';
+  try{const r=await call('setupPin',n,c,p,em);const to=r&&r.to||'your email';$('#sVCode').value='';setupStep(true,'We sent a 6-digit code to '+to+'. Type it here to finish. It works for 15 minutes.');setupView('')}
+  catch(err){setupStep(sSent);setupFail(err)}
+  finally{$('#sBtn').disabled=false;$('#sResend').disabled=false;$('#sBtn').textContent=sSent?'Finish and sign in':'Email me a code'}}
+$('#sResend').addEventListener('click',setupSend);
+$('#sForm').addEventListener('submit',async e=>{e.preventDefault();if(!sSent){setupSend();return}
+  const n=$('#sName').value.trim(),p=$('#sPin').value.trim(),v=$('#sVCode').value.replace(/\D/g,'');
+  if(v.length!==6){setupView('Type the 6-digit code from the email.');return}
+  $('#sBtn').textContent='Checking…';$('#sBtn').disabled=true;
+  try{const name=await call('confirmSetup',n,v);auth={name:name||n,pin:p};ls('siwi-name',auth.name);ls('siwi-pin',p);['#sCode','#sPin','#sPin2','#sEmail','#sVCode'].forEach(s=>$(s).value='');setupStep(false);await refresh();toast('You\'re set up, and your email is verified.')}
+  catch(err){setupFail(err)}
+  finally{$('#sBtn').disabled=false;$('#sBtn').textContent=sSent?'Finish and sign in':'Email me a code'}});
 
 // helpers
 const members=()=>S.members.slice().sort((a,b)=>(a.at||0)-(b.at||0));
@@ -1973,7 +1990,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='28';
+const BUILD='29';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
