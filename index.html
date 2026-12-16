@@ -387,6 +387,8 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
 .rp.yes small{color:var(--ok)}
 .rp.no{opacity:.6}
 .ckp{margin-left:6px}
+.rows .sub .pill{margin-left:10px;vertical-align:1px}
+.rows .sub .pill+.pill{margin-left:6px}
 @media(max-width:700px){
   .day{min-height:58px;padding:4px 3px;align-items:center}
   .chip{font-size:0;padding:0;height:6px;border-radius:3px;width:80%}
@@ -2395,7 +2397,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='43';
+const BUILD='44';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
