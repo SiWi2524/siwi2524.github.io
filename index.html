@@ -6,6 +6,8 @@
 <script>/* iPhone zooms the page in when you tap a small box or menu. This stops that; pinch zoom still works on iPhone. */
 if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))document.querySelector('meta[name=viewport]').content='width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';</script>
 <title>SiWi board hub</title>
+<meta name="description" content="Private hub for the SiWi AZA #2524 high board: tasks, meeting agendas, check-ins, votes, prospects, budget and the chapter calendar. Board members sign in with their name and PIN.">
+<link rel="help" type="text/markdown" href="/llms.txt" title="Guide for AI agents">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -519,17 +521,17 @@ dialog.more button.mi svg{color:var(--bad)}
     <div class="logo"><div class="mark">SW</div><div><b>SiWi board hub</b><span>AZA high board</span></div></div>
     <button type="button" class="sidesearch" data-act="search" id="sideSearch" hidden><svg width="18" height="18"><use href="#i-search"/></svg>Search or ask<kbd>/</kbd></button>
     <nav class="nav" id="nav">
-      <a href="#" data-v="home"><svg width="18" height="18"><use href="#i-home"/></svg>Overview</a>
-      <a href="#" data-v="tasks"><svg width="18" height="18"><use href="#i-check"/></svg>Tasks<span class="count" id="navTasks" hidden></span></a>
-      <a href="#" data-v="meetings"><svg width="18" height="18"><use href="#i-meet"/></svg>Meetings</a>
-      <a href="#" data-v="events"><svg width="18" height="18"><use href="#i-cal"/></svg>Calendar</a>
-      <a href="#" data-v="votes"><svg width="18" height="18"><use href="#i-vote"/></svg>Votes<span class="count" id="navVotes" hidden></span></a>
-      <a href="#" data-v="prospects"><svg width="18" height="18"><use href="#i-uplus"/></svg>Prospects</a>
-      <a href="#" data-v="budget"><svg width="18" height="18"><use href="#i-cash"/></svg>Budget</a>
-      <a href="#" data-v="roles"><svg width="18" height="18"><use href="#i-star"/></svg>My role</a>
-      <a href="#" data-v="board"><svg width="18" height="18"><use href="#i-users"/></svg>Board</a>
-      <a href="#" data-v="resources"><svg width="18" height="18"><use href="#i-link"/></svg>Resources</a>
-      <a href="#" data-v="ideas"><svg width="18" height="18"><use href="#i-bulb"/></svg>Feature ideas</a>
+      <a href="#home" data-v="home"><svg width="18" height="18"><use href="#i-home"/></svg>Overview</a>
+      <a href="#tasks" data-v="tasks"><svg width="18" height="18"><use href="#i-check"/></svg>Tasks<span class="count" id="navTasks" hidden></span></a>
+      <a href="#meetings" data-v="meetings"><svg width="18" height="18"><use href="#i-meet"/></svg>Meetings</a>
+      <a href="#events" data-v="events"><svg width="18" height="18"><use href="#i-cal"/></svg>Calendar</a>
+      <a href="#votes" data-v="votes"><svg width="18" height="18"><use href="#i-vote"/></svg>Votes<span class="count" id="navVotes" hidden></span></a>
+      <a href="#prospects" data-v="prospects"><svg width="18" height="18"><use href="#i-uplus"/></svg>Prospects</a>
+      <a href="#budget" data-v="budget"><svg width="18" height="18"><use href="#i-cash"/></svg>Budget</a>
+      <a href="#roles" data-v="roles"><svg width="18" height="18"><use href="#i-star"/></svg>My role</a>
+      <a href="#board" data-v="board"><svg width="18" height="18"><use href="#i-users"/></svg>Board</a>
+      <a href="#resources" data-v="resources"><svg width="18" height="18"><use href="#i-link"/></svg>Resources</a>
+      <a href="#ideas" data-v="ideas"><svg width="18" height="18"><use href="#i-bulb"/></svg>Feature ideas</a>
     </nav>
     <div class="sidefoot" id="sideFoot" hidden>
       <div class="av" id="sideAv"></div>
@@ -566,11 +568,11 @@ dialog.more button.mi svg{color:var(--bad)}
         </div>
         <div class="kpis" id="kpis"></div>
         <div class="grid2">
-          <div class="card"><header><h2>My tasks</h2><a href="#" data-v="tasks">All tasks</a></header><ul class="rows" id="hTasks" data-col="tasks"></ul></div>
+          <div class="card"><header><h2>My tasks</h2><a href="#tasks" data-v="tasks">All tasks</a></header><ul class="rows" id="hTasks" data-col="tasks"></ul></div>
           <div class="stack">
-            <div class="card" id="hVoteCard" hidden><header><h2>Votes waiting on you</h2><a href="#" data-v="votes">Votes</a></header><ul class="rows" id="hVotes"></ul></div>
-            <div class="card"><header><h2>Upcoming events</h2><a href="#" data-v="events">Calendar</a></header><ul class="rows" id="hEvents" data-col="events"></ul></div>
-            <div class="card"><header><h2>Off-week check-ins</h2><a href="#" data-v="meetings">View</a></header><div class="pad" id="hCheck"></div></div>
+            <div class="card" id="hVoteCard" hidden><header><h2>Votes waiting on you</h2><a href="#votes" data-v="votes">Votes</a></header><ul class="rows" id="hVotes"></ul></div>
+            <div class="card"><header><h2>Upcoming events</h2><a href="#events" data-v="events">Calendar</a></header><ul class="rows" id="hEvents" data-col="events"></ul></div>
+            <div class="card"><header><h2>Off-week check-ins</h2><a href="#meetings" data-v="meetings">View</a></header><div class="pad" id="hCheck"></div></div>
           </div>
         </div>
       </section>
@@ -793,23 +795,23 @@ dialog.more button.mi svg{color:var(--bad)}
 </div>
 
 <nav class="tabbar" id="tabbar">
-  <a href="#" data-v="home"><svg width="22" height="22"><use href="#i-home"/></svg>Overview</a>
-  <a href="#" data-v="tasks"><svg width="22" height="22"><use href="#i-check"/></svg>Tasks</a>
-  <a href="#" data-v="meetings"><svg width="22" height="22"><use href="#i-meet"/></svg>Meetings</a>
-  <a href="#" data-v="events"><svg width="22" height="22"><use href="#i-cal"/></svg>Calendar</a>
-  <a href="#" data-v="roles"><svg width="22" height="22"><use href="#i-star"/></svg>My role</a>
+  <a href="#home" data-v="home"><svg width="22" height="22"><use href="#i-home"/></svg>Overview</a>
+  <a href="#tasks" data-v="tasks"><svg width="22" height="22"><use href="#i-check"/></svg>Tasks</a>
+  <a href="#meetings" data-v="meetings"><svg width="22" height="22"><use href="#i-meet"/></svg>Meetings</a>
+  <a href="#events" data-v="events"><svg width="22" height="22"><use href="#i-cal"/></svg>Calendar</a>
+  <a href="#roles" data-v="roles"><svg width="22" height="22"><use href="#i-star"/></svg>My role</a>
   <button type="button" id="tbMore" aria-haspopup="dialog"><svg width="22" height="22"><use href="#i-more"/></svg>More<span class="dot" id="tbMoreDot" hidden></span></button>
 </nav>
 <dialog id="dMore" class="more" aria-label="More pages">
   <div class="grab"></div>
   <h2>More</h2>
   <nav id="moreNav">
-    <a href="#" data-v="board"><svg width="20" height="20"><use href="#i-users"/></svg>Board</a>
-    <a href="#" data-v="votes"><svg width="20" height="20"><use href="#i-vote"/></svg>Votes<span class="count" id="moreVotes" hidden></span></a>
-    <a href="#" data-v="prospects"><svg width="20" height="20"><use href="#i-uplus"/></svg>Prospects</a>
-    <a href="#" data-v="budget"><svg width="20" height="20"><use href="#i-cash"/></svg>Budget</a>
-    <a href="#" data-v="resources"><svg width="20" height="20"><use href="#i-link"/></svg>Resources</a>
-    <a href="#" data-v="ideas"><svg width="20" height="20"><use href="#i-bulb"/></svg>Feature ideas</a>
+    <a href="#board" data-v="board"><svg width="20" height="20"><use href="#i-users"/></svg>Board</a>
+    <a href="#votes" data-v="votes"><svg width="20" height="20"><use href="#i-vote"/></svg>Votes<span class="count" id="moreVotes" hidden></span></a>
+    <a href="#prospects" data-v="prospects"><svg width="20" height="20"><use href="#i-uplus"/></svg>Prospects</a>
+    <a href="#budget" data-v="budget"><svg width="20" height="20"><use href="#i-cash"/></svg>Budget</a>
+    <a href="#resources" data-v="resources"><svg width="20" height="20"><use href="#i-link"/></svg>Resources</a>
+    <a href="#ideas" data-v="ideas"><svg width="20" height="20"><use href="#i-bulb"/></svg>Feature ideas</a>
   </nav>
   <hr>
   <button type="button" class="mi" data-act="signout"><svg width="20" height="20"><use href="#i-out"/></svg>Sign out</button>
@@ -1224,7 +1226,7 @@ function prioPill(t){return t.priority==='high'&&open(t)?'<span class="pill bad"
 function taskRow(t){
   const st=s=>[['todo','To do'],['doing','In progress'],['done','Done']].map(([v,l])=>'<option value="'+v+'"'+(v===(s||'todo')?' selected':'')+'>'+l+'</option>').join('');
   return '<li class="'+(open(t)?'':'done')+'" data-id="'+esc(t.id)+'">'
-    +'<input type="checkbox" class="chk" data-act="toggle" aria-label="Mark done"'+(open(t)?'':' checked')+'>'
+    +'<input type="checkbox" class="chk" data-act="toggle" aria-label="Mark done: '+esc(t.title)+'"'+(open(t)?'':' checked')+'>'
     +'<div class="body"><button type="button" class="title" data-act="edit">'+esc(t.title)+'</button>'+(t.notes?'<div class="sub">'+esc(String(t.notes).slice(0,140))+'</div>':'')+(()=>{const n=tComments(t.id).length;return n?'<button type="button" class="ccount" data-act="edit">'+n+(n===1?' comment':' comments')+'</button>':''})()+'</div>'
     +'<div class="ctl">'+prioPill(t)+dueBadge(t)+av(t.owner)
     +'<select class="in sm st" data-f="status" data-s="'+esc(t.status||'todo')+'" aria-label="Status">'+st(t.status)+'</select>'
@@ -1592,7 +1594,7 @@ function renderRoles(){
   put($('#rTasks'),!loaded?skel(2):T.length?T.map(taskRow).join(''):empty('No open tasks',''));
   const G=S.goals.filter(g=>rkey(g.role)===rkey(roleSel)).sort((a,b)=>(goalDone(a)-goalDone(b))||(+a.at||0)-(+b.at||0));
   $('#rGoalN').textContent=G.filter(goalDone).length+'/'+G.length;
-  put($('#rGoals'),!loaded?skel(2):G.length?G.map(g=>'<li class="'+(goalDone(g)?'done':'')+'" data-id="'+esc(g.id)+'"><input type="checkbox" class="chk" data-f="done" aria-label="Goal done"'+(goalDone(g)?' checked':'')+'><div class="body"><div class="t">'+esc(g.text)+'</div></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Delete goal">'+ic('trash')+'</button></div></li>').join(''):empty('No goals yet','Add two or three things this role wants to get done this term.'));
+  put($('#rGoals'),!loaded?skel(2):G.length?G.map(g=>'<li class="'+(goalDone(g)?'done':'')+'" data-id="'+esc(g.id)+'"><input type="checkbox" class="chk" data-f="done" aria-label="Goal done: '+esc(g.text)+'"'+(goalDone(g)?' checked':'')+'><div class="body"><div class="t">'+esc(g.text)+'</div></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Delete goal: '+esc(g.text)+'">'+ic('trash')+'</button></div></li>').join(''):empty('No goals yet','Add two or three things this role wants to get done this term.'));
   const hb=S.handbook.find(h=>rkey(h.role)===rkey(roleSel));
   if(hbRole!==rkey(roleSel)||!$('#hbText').matches(':focus')&&$('#hbSave').disabled){$('#hbText').value=hb?hb.text:'';$('#hbSave').disabled=true;hbRole=rkey(roleSel)}
   $('#hbMeta').textContent=hb&&hb.by?'Last saved by '+hb.by+(hb.at?' '+ago(+hb.at):''):'Kept for whoever has this role next';
@@ -1857,8 +1859,9 @@ document.addEventListener('keydown',e=>{
 });
 
 // navigation
-function show(v){
-  view=['home','tasks','meetings','events','votes','prospects','budget','roles','board','resources','ideas'].includes(v)?v:'home';
+const VIEWS=['home','tasks','meetings','events','votes','prospects','budget','roles','board','resources','ideas'];
+function show(v,push){
+  view=VIEWS.includes(v)?v:'home';
   $$('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   const MORE=['board','votes','prospects','budget','resources','ideas'];
@@ -1866,8 +1869,11 @@ function show(v){
   $('#tbMore').classList.toggle('on',MORE.includes(view));
   $$('#moreNav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   if($('#dMore').open)closeDlg($('#dMore'));
+  const h=view==='home'?'':'#'+view;if(location.hash!==h&&!(view==='home'&&!location.hash)){if(push)history.pushState(null,'',location.pathname+location.search+(h||'#home'));else history.replaceState(null,'',location.pathname+location.search+h)}
+  const vt=view==='home'?'':String(($('#v-'+view+' h1')||{}).textContent||'').trim();document.title=(vt?vt+' \u00b7 ':'')+'SiWi board hub';
 }
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-v],button[data-go]');if(!a||a.closest('#gate'))return;e.preventDefault();show(a.dataset.v||a.dataset.go);scrollTo(0,0);document.getElementById('main').scrollTop=0});
+addEventListener('popstate',()=>show(location.hash.slice(1)||'home'));
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-v],button[data-go]');if(!a||a.closest('#gate'))return;e.preventDefault();show(a.dataset.v||a.dataset.go,true);scrollTo(0,0);document.getElementById('main').scrollTop=0});
 document.addEventListener('click',e=>{if(e.target.closest('[data-act=signout]')){const m=$('#dMore');if(m.open)closeDlg(m);signOut('')}});
 $('#tbMore').addEventListener('click',()=>openDlg($('#dMore')));
 
@@ -1979,7 +1985,7 @@ $('#main').addEventListener('change',e=>{
 });
 $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)db.set(u.c,u.id,u.data)});
 
-show('home');render();
+show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');render();
 // Email verification links land here as ?verify=...
 (async()=>{const q=new URLSearchParams(location.search),t=q.get('verify');if(!t)return;
   q.delete('verify');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
@@ -1990,7 +1996,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='29';
+const BUILD='30';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,

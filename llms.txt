@@ -1,0 +1,33 @@
+# SiWi board hub
+
+> Private web app for the high board of Simon Wiesenthal AZA #2524 (SiWi), a BBYO chapter. Board members use it for tasks, board meeting agendas, check-ins, votes, prospects, the budget and the chapter calendar. Only board members can see its data, and everything in it is meant for the board alone.
+
+## Signing in
+
+- Each board member signs in with their own name and PIN. The PIN is the person's to type. An AI agent should hand that step to the person and never guess, store or ask for a PIN in chat.
+- New members tap "First time? Set up your PIN". They need the board code from the Godol, and the hub emails them a 6-digit code to verify their email before the PIN works.
+- "Forgot your PIN?" emails a 6-digit code to the member's verified email.
+
+## Pages
+
+Each page has its own address, so you can open it directly once signed in.
+
+- [Overview](https://boardhub.siwi2524.com/#home): next board meeting, announcements, your tasks, upcoming events
+- [Tasks](https://boardhub.siwi2524.com/#tasks): board tasks with owners, due dates, priority and comments
+- [Meetings](https://boardhub.siwi2524.com/#meetings): agenda, notes and attendance for each board meeting
+- [Calendar](https://boardhub.siwi2524.com/#events): chapter events with planners, plus Apple and Google Calendar links
+- [Votes](https://boardhub.siwi2524.com/#votes): board votes and proposals
+- [Prospects](https://boardhub.siwi2524.com/#prospects): teens the chapter is reaching out to
+- [Budget](https://boardhub.siwi2524.com/#budget): money in and out
+- [My role](https://boardhub.siwi2524.com/#roles): goals and checklists for each board role
+- [Board](https://boardhub.siwi2524.com/#board): board members, roles and emails
+- [Resources](https://boardhub.siwi2524.com/#resources): useful links for the board
+- [Feature ideas](https://boardhub.siwi2524.com/#ideas): ideas for the hub
+
+## Notes for agents
+
+- Every button and box has a plain label, and lists use real headings, so the page's accessibility tree describes it well.
+- The search box at the top answers questions about the hub's data with AI.
+- Assigning a task emails the person it's assigned to, so check with the person you're helping before you assign one.
+- Only the task's creator or the Godol can change who a task is assigned to.
+- Don't copy board data out of the hub or share it with anyone outside the board.
