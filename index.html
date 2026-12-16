@@ -306,6 +306,7 @@ dialog{border:0;border-radius:14px;padding:0;background:var(--panel);color:var(-
 dialog::backdrop{background:rgba(16,24,40,.45)}
 dialog form{display:grid;gap:16px;padding:22px}
 dialog h2{font-size:18px;font-weight:700}
+.duel li{display:flex;align-items:center;gap:10px;padding:6px 0}.duel li .body{flex:1}.duel li.done .t{text-decoration:line-through;opacity:.6}
 .hostmsg{white-space:pre-wrap;line-height:1.5;font-size:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:10px;max-height:260px;overflow:auto}
 .hostmsg mark{background:rgba(255,200,0,.28);color:inherit;border-radius:3px;padding:0 2px}
 dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -1175,7 +1176,15 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <div class="field"><label for="rcChange">What to change next time</label><textarea class="in" id="rcChange" rows="2" maxlength="2000"></textarea></div>
     <div class="r2"><small class="hint" id="rcHint"></small><button type="button" class="btn sm pri" id="rcSave">Save recap</button></div>
   </div>
-  <div class="sect" id="xBbyo"><b>Post on MyBBYO</b><div class="r2"><small class="hint">Copies this event's details in the order MyBBYO's New event form asks for them. With the SiWi MyBBYO add-on, MyBBYO's form fills itself in. An advisor approves it before it goes live.</small><button type="button" class="btn sm" id="xBbyoCopy">Copy for MyBBYO</button></div></div>
+  <div class="sect" id="xBbyo"><div class="ckhead"><b>Post on MyBBYO</b><select class="in sm" id="xBbyoSt" aria-label="MyBBYO status" style="max-width:170px" hidden><option value="">Not submitted</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="na">Not needed</option></select></div><div class="r2"><small class="hint">Copies this event's details in the order MyBBYO's New event form asks for them. With the SiWi MyBBYO add-on, MyBBYO's form fills itself in. An advisor approves it before it goes live.</small><button type="button" class="btn sm" id="xBbyoCopy">Copy for MyBBYO</button></div></div>
+  <div class="sect" id="xDue"><div class="ckhead"><b>Countdown</b><span class="pill" id="xDueNext"></span></div>
+    <ul class="rows duel" id="xDueList"></ul>
+    <small class="hint">Suggested lead times. The parent message date comes from BBYO's host template.</small>
+  </div>
+  <div class="sect" id="xWa"><b>WhatsApp announcement</b>
+    <div class="hostmsg" id="waText" aria-live="polite"></div>
+    <div class="r2"><small class="hint">Times come from the parent host message boxes below.</small><button type="button" class="btn sm" id="waCopy">Copy announcement</button></div>
+  </div>
   <div class="sect" id="xHost"><div class="ckhead"><b>Parent host message</b><span class="pill" id="xHostDue"></span></div>
     <small class="hint">Send this to the parent host by Monday of the event's week. It fills in from the event; anything in [brackets] still needs you.</small>
     <div class="row2"><div class="field"><label for="hoStart">Start time</label><input class="in" id="hoStart" maxlength="40" placeholder="6 PM"></div><div class="field"><label for="hoEnd">End time</label><input class="in" id="hoEnd" maxlength="40" placeholder="8:30 AM"></div></div>
@@ -1540,7 +1549,7 @@ function ckBadge(e){const L=S.checklist.filter(c=>c.event===e.id);return L.lengt
 function evRow(e,compact){
   const bl=e.type==='blackout';
   return '<li class="'+(e.date<TODAY?'past':'')+'" data-id="'+esc(e.id)+'"><div class="dt"><span>'+esc(fmt(e.date,{month:'short'}))+'</span><b>'+esc(parse(e.date).getDate())+'</b></div>'
-    +'<div class="body"><button type="button" class="title" data-act="detail" data-key="e:'+esc(e.id)+'">'+esc(e.name)+'</button><div class="sub">'+esc(fmt(e.date,{weekday:'long'}))+(e.note?' · '+esc(e.note):'')+(compact&&e.owner?' · '+esc(plansShort(e)):'')+attSub(e)+ckBadge(e)+recapBadge(e)+'</div></div>'
+    +'<div class="body"><button type="button" class="title" data-act="detail" data-key="e:'+esc(e.id)+'">'+esc(e.name)+'</button><div class="sub">'+esc(fmt(e.date,{weekday:'long'}))+(e.note?' · '+esc(e.note):'')+(compact&&e.owner?' · '+esc(plansShort(e)):'')+attSub(e)+ckBadge(e)+bbyoBadge(e)+recapBadge(e)+'</div></div>'
     +(compact?(bl?'<span class="pill dark">Blackout</span>':'')
       :'<div class="ctl">'+(bl?'<span class="pill dark">Blackout</span>':'<button type="button" class="btn sm pbtn'+(plans(e).length?'':' empty')+'" data-act="planners" aria-label="Change planners for '+esc(e.name)+'" title="'+esc(plans(e).join(', ')||'No planner yet')+'">'+ic('users',14)+esc(plans(e).length?plansShort(e):'Add planners')+'</button>')+'<button class="del" type="button" data-act="del" aria-label="Delete event">'+ic('trash')+'</button></div>')+'</li>';
 }
@@ -1619,7 +1628,7 @@ function openDetail(key){
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
   $('#xDel').hidden=m;$('#xDel').dataset.key=key;$('#xEdit').hidden=m;$('#xEdit').dataset.key=key;
-  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);bbyoStamp(key);
+  $('#xBbyo').hidden=it.kind!=='event';$('#xBbyoCopy').dataset.key=key;$('#xHost').hidden=it.kind!=='event';$('#xWa').hidden=it.kind!=='event';$('#xDue').hidden=it.kind!=='event';if(it.kind==='event')hostOpen(key);bbyoStamp(key);
   ckEvent=it.kind==='event'?it.id:'';renderChecklist();fillAfter(it);
   openDlg($('#dDetail'));
 }
@@ -1662,14 +1671,60 @@ function hostOpen(key){
   const mon=hostMonday(e.date),late=Math.round((mon-parse(TODAY))/864e5)<0&&daysTo(e.date)>=0;
   $('#xHostDue').textContent='Send by '+mon.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   $('#xHostDue').className='pill'+(late?' warn':'');
-  hostRender();
+  hostRender();bbyoStOpen();dueRender();
 }
 function hostText(e,mark){
   const v=(x,b)=>{x=String(x||'').trim();return x?(mark?esc(x):x):(mark?'<mark>['+b+']</mark>':'['+b+']')};
   const L=t=>mark?esc(t):t,day=fmt(e.date,{weekday:'long'}),date=fmt(e.date,{month:'long',day:'numeric'});
   return L('Hi! Thank you for agreeing to supervise the SiWi event this '+day+', '+date+', from ')+v($('#hoStart').value,'start time')+L(' to ')+v($('#hoEnd').value,'end time')+L('. We are grateful for your support. My name is ')+v(me,'name')+L(' and I am ')+v(myRole(),'position')+L(' of SiWi.\n\nAs the adult supervisor for our event, you are the one we will go to for emergencies. There is no need to be with us the whole time, but our teens should be aware that you are home. We recommend that you welcome teens and show your presence intermittently throughout the event. As a reminder: any firearms, alcohol, tobacco products, and medication should be secured and not be accessed by teens during the event. We also recommend that you limit any one-on-one contact with a singular teen whenever possible and any contact with teens should be in an open space.\n\nShould we leave the house for any reason during the event, we are asking you to accompany us. We plan to ')+v($('#hoPlans').value,'any plans for the event')+L(' and will let you know when we want to leave.\n\nThe above reminders are BBYO policy and part of the peace of mind that we want to provide to all families. Thank you again for your help, we couldn\'t do this without you! Please confirm that you have read and understand these guidelines.');
 }
-function hostRender(){const e=hostEv();if(!e)return;$('#hoText').innerHTML=hostText(e,true)}
+function hostRender(){const e=hostEv();if(!e)return;$('#hoText').innerHTML=hostText(e,true);waRender()}
+const BBYO_LABEL={submitted:'Submitted',approved:'Approved',na:'Not needed'};
+const bbyoOn=()=>S.events.some(e=>Object.prototype.hasOwnProperty.call(e,'bbyo'));
+function bbyoBadge(e){
+  if(!bbyoOn()||e.type==='blackout'||e.date<TODAY)return '';
+  const st=String(e.bbyo||'');if(st==='na')return '';
+  if(st==='approved')return '<span class="pill ok">MyBBYO approved</span>';
+  if(st==='submitted')return '<span class="pill">MyBBYO submitted</span>';
+  return '<span class="pill'+(daysTo(e.date)<=21?' warn':'')+'">Not on MyBBYO yet</span>';
+}
+function waTimes(){const a=$('#hoStart').value.trim(),b=$('#hoEnd').value.trim();return a&&b?a+' to '+b:a?'starts '+a:''}
+function waText(e){
+  const when=fmt(e.date,{weekday:'long',month:'long',day:'numeric'})+(waTimes()?', '+waTimes():'');
+  const L=['*SiWi: '+e.name+'*','When: '+when];
+  if(e.location)L.push('Where: '+e.location);
+  if(e.note)L.push('',e.note);
+  L.push('');
+  if(String(e.bbyo||'')==='approved')L.push('Sign up on MyBBYO so we know you\'re coming.');
+  if(plans(e).length)L.push('Questions? Message '+plans(e).join(', ')+'.');
+  L.push('Reply here if you\'re coming!');
+  return L.join('\n');
+}
+function waRender(){const e=hostEv();if(!e)return;$('#waText').textContent=waText(e)}
+$('#waCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;copyText(waText(e)).then(ok=>toast(ok?'Announcement copied. Paste it in the chapter WhatsApp.':'Could not copy. Select the text and copy it.'))});
+function dueSteps(e){
+  const st=String(e.bbyo||''),L=S.checklist.filter(c=>c.event===e.id);
+  const steps=[
+    {t:'Submit to MyBBYO for approval',d:addDays(e.date,-21),done:st==='submitted'||st==='approved'||st==='na',known:bbyoOn()},
+    {t:'Announce on WhatsApp',d:addDays(e.date,-14)},
+    {t:'Send the parent host message',d:iso(hostMonday(e.date))},
+    {t:'Send a reminder on WhatsApp',d:addDays(e.date,-2)},
+    {t:'Finish the planning checklist',d:addDays(e.date,-1),done:L.length>0&&L.every(c=>c.done),known:L.length>0}
+  ];
+  return steps.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+}
+function dueRender(){
+  const e=hostEv();if(!e){$('#xDue').hidden=true;return}
+  $('#xDue').hidden=daysTo(e.date)<0;if(daysTo(e.date)<0)return;
+  const steps=dueSteps(e),short=d=>parse(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  put($('#xDueList'),steps.map(x=>{const n=daysTo(x.d),late=!x.done&&n<0;
+    return '<li class="'+(x.done?'done':'')+'"><div class="body"><span class="t">'+esc(x.t)+'</span></div><span class="pill'+(x.done?' ok':late?' warn':'')+'">'+(x.done?'Done':late?'Was due '+esc(short(x.d)):n===0?'Today':'By '+esc(short(x.d)))+'</span></li>'}).join(''));
+  const next=steps.find(x=>!x.done&&daysTo(x.d)>=0)||steps.find(x=>!x.done);
+  $('#xDueNext').textContent=next?'Next: '+next.t.replace(/ for approval| on WhatsApp/,'')+(daysTo(next.d)<0?' (late)':''):'All done';
+  $('#xDueNext').className='pill'+(!next?' ok':daysTo(next.d)<0?' warn':'');
+}
+function bbyoStOpen(){const e=hostEv(),sel=$('#xBbyoSt');sel.hidden=!e||!bbyoOn();if(e)sel.value=BBYO_LABEL[e.bbyo]?String(e.bbyo):''}
+$('#xBbyoSt').addEventListener('change',()=>{const e=hostEv();if(!e)return;const v=$('#xBbyoSt').value;db.update('events',e.id,{bbyo:v});e.bbyo=v;toast(v?'MyBBYO status: '+BBYO_LABEL[v]+'.':'MyBBYO status cleared.');dueRender();waRender()});
 function hostSave(){const e=hostEv();if(!e)return;ls('siwi-host-'+e.id,JSON.stringify({start:$('#hoStart').value,end:$('#hoEnd').value,plans:$('#hoPlans').value}));bbyoStamp(hostKey)}
 ['#hoStart','#hoEnd','#hoPlans'].forEach(id=>$(id).addEventListener('input',()=>{hostSave();hostRender()}));
 $('#hoCopy').addEventListener('click',()=>{const e=hostEv();if(!e)return;const t=hostText(e,false);copyText(t).then(ok=>toast(ok?(t.includes('[')?'Copied. Fill in the [brackets] before you send it.':'Copied. Paste it into your message to the parent host.'):'Couldn\'t copy here. Try again from your browser.'))});
@@ -2323,7 +2378,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='41';
+const BUILD='42';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
