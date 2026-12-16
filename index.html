@@ -581,6 +581,12 @@ dialog.more h2{font-size:22px}
 .hero .btn{background:var(--chrome);color:var(--dark);border-color:rgb(255 255 255/.75);box-shadow:inset 0 1px 0 rgb(255 255 255/.9),inset 0 -1px 0 rgb(20 50 34/.18),0 10px 30px -12px rgb(8 32 21/.6)}
 .hero .btn:hover{background:#fff}
 .btn.danger{color:var(--bad);border-color:rgb(255 194 184/.45)}
+/* member website chip (glass/chrome pill) */
+.btn.site,.person a.btn.site{display:inline-flex;margin:0;padding:5px 12px;text-decoration:none;background:rgb(255 255 255/.1);border-color:rgb(255 255 255/.35);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.22)}
+.btn.site:hover{background:rgb(255 255 255/.2);border-color:rgb(255 255 255/.6);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 0 16px rgb(255 255 255/.22)}
+.btn.site svg{flex:none}
+.person .foot{flex-wrap:wrap}
+.ci .cisite{margin-top:8px}
 .iconbtn{border-radius:999px}
 .calhead .iconbtn,.mswitch .iconbtn{border:1px solid rgb(255 255 255/.22)}
 .calbtn{background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.3);color:#fff;border-radius:999px}
@@ -1251,6 +1257,22 @@ const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'')
 const color=n=>{let h=0;for(const c of nkey(n))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const av=(n,cls)=>n?'<span class="av'+(cls?' '+cls:'')+'" style="background:'+color(n)+'" title="'+esc(n)+'">'+esc(initials(n))+'</span>':'<span class="av none'+(cls?' '+cls:'')+'" title="No owner">?</span>';
 const member=n=>S.members.find(m=>nkey(m.name)===nkey(n));
+// Optional personal websites, keyed by member name. Add entries here to give more members a Website link.
+const MEMBER_SITES={'Matthias Garzon':'https://matthiasgarzon.com'};
+const httpUrl=u=>{u=String(u||'').trim();return /^https?:\/\/[^\s]+$/i.test(u)?u:''};
+function memberSite(m){
+  if(!m)return '';
+  const own=httpUrl(m.website)||httpUrl(m.site);if(own)return own;
+  const n=nkey(m.name);if(!n)return '';
+  const keys=Object.keys(MEMBER_SITES);
+  const exact=keys.find(k=>nkey(k)===n);if(exact)return httpUrl(MEMBER_SITES[exact]);
+  // first-name match, only when the stored name is a single word and that first name is unique among the map keys
+  if(n.includes(' '))return '';
+  const first=n,hits=keys.filter(k=>nkey(k).split(' ')[0]===first);
+  return hits.length===1?httpUrl(MEMBER_SITES[hits[0]]):'';
+}
+const SITE_IC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>';
+function siteLink(m){const u=memberSite(m);return u?'<a class="btn sm site" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(m.name)+'\'s website (opens in a new tab)">'+SITE_IC+'Website</a>':''}
 
 // talking to the Google Sheet
 const API='https://script.google.com/macros/s/AKfycbxZXcdZq_K_ZFMLDRttgcbeznyXHIqb_Jdja4oVpqtKCiW0wASbu2oji0RnTcZtUN7H/exec';
@@ -1490,7 +1512,7 @@ function renderMeetings(){
   const cards=ms.map(m=>({name:m.name,role:m.role,c:S.checkins.find(c=>c.cycle===cur&&c.name===m.name)})).concat(extra.map(c=>({name:c.name,role:'',c})));
   $('#ciCount').textContent=cards.filter(x=>x.c).length+'/'+cards.length;
   if(!loaded){$('#cGrid').innerHTML='<div class="pad"><div class="sk"></div></div>';return}
-  put($('#cGrid'),cards.length?cards.map(x=>'<div class="ci'+(x.c?'':' none')+'">'+av(x.name)+'<div class="body"><h3>'+esc(x.name)+(x.role?' <span class="role">'+esc(x.role)+'</span>':'')+(x.c?'':' <span class="pill">Waiting</span>')+'</h3>'+(x.c?(x.c.done?'<p><span class="k">Done</span>'+esc(x.c.done)+'</p>':'')+(x.c.stuck?'<p class="stuck"><span class="k">Stuck</span>'+esc(x.c.stuck)+'</p>':''):'')+'</div></div>').join(''):'<div class="empty"><b>No board members yet</b></div>');
+  put($('#cGrid'),cards.length?cards.map(x=>'<div class="ci'+(x.c?'':' none')+'">'+av(x.name)+'<div class="body"><h3>'+esc(x.name)+(x.role?' <span class="role">'+esc(x.role)+'</span>':'')+(x.c?'':' <span class="pill">Waiting</span>')+'</h3>'+(x.c?(x.c.done?'<p><span class="k">Done</span>'+esc(x.c.done)+'</p>':'')+(x.c.stuck?'<p class="stuck"><span class="k">Stuck</span>'+esc(x.c.stuck)+'</p>':''):'')+(s=>s?'<div class="cisite">'+s+'</div>':'')(siteLink(member(x.name)))+'</div></div>').join(''):'<div class="empty"><b>No board members yet</b></div>');
 }
 function ckBadge(e){const L=S.checklist.filter(c=>c.event===e.id);return L.length?'<span class="pill ckp'+(L.every(c=>c.done)?' ok':'')+'">'+L.filter(c=>c.done).length+'/'+L.length+' ready</span>':''}
 function evRow(e,compact){
@@ -1631,7 +1653,7 @@ function renderMembers(){
       +'<div class="meta"><div class="line">'+ic('mail')+emailLine(m,self)+'</div>'
       +'<div class="line">'+ic('check')+openN+(openN===1?' open task':' open tasks')+'</div>'
       +'<div class="line">'+ic('clock')+'<span>'+oo+'</span></div></div>'
-      +'<div class="foot"><button class="btn sm" type="button" data-act="oneonone" aria-label="Log one-on-one with '+esc(m.name)+' today">Log one-on-one today</button></div></div>';
+      +'<div class="foot"><button class="btn sm" type="button" data-act="oneonone" aria-label="Log one-on-one with '+esc(m.name)+' today">Log one-on-one today</button>'+siteLink(m)+'</div></div>';
   }).join(''):'<div class="card empty"><b>No one on the board yet</b></div>');
 }
 // announcements
