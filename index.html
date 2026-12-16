@@ -615,7 +615,7 @@ dialog.more button.mi svg{color:var(--bad)}
           <div class="card">
             <header><h2>Agenda</h2><span class="pill" id="aCount"></span></header>
             <ol class="rows" id="aList" data-col="agenda"></ol>
-            <form class="addrow" id="fAg"><input class="in" id="aText" placeholder="Add an agenda item" required maxlength="200" aria-label="Agenda item"><button class="btn pri">Add</button></form>
+            <form class="addrow" id="fAg"><input class="in" id="aText" placeholder="Add an agenda item" required maxlength="200" aria-label="Agenda item"><button class="btn pri" aria-label="Add agenda item">Add</button></form>
           </div>
           <div class="stack">
             <div class="card">
@@ -644,7 +644,7 @@ dialog.more button.mi svg{color:var(--bad)}
               <input class="in" id="xTitle" placeholder="Add an action item" required maxlength="200" aria-label="Action item">
               <select class="in" id="xOwner" aria-label="Owner"></select>
               <input class="in" id="xDue" type="date" aria-label="Due date">
-              <button class="btn pri">Add</button>
+              <button class="btn pri" aria-label="Add action item">Add</button>
             </form>
           </div>
         </div>
@@ -713,7 +713,7 @@ dialog.more button.mi svg{color:var(--bad)}
             <div class="card">
               <header><h2>Goals for the term</h2><span class="pill" id="rGoalN"></span></header>
               <ul class="rows goals" id="rGoals" data-col="goals"></ul>
-              <form class="addrow" id="fGoal"><input class="in" id="gText" placeholder="Add a goal" required maxlength="200" aria-label="Goal"><button class="btn pri">Add</button></form>
+              <form class="addrow" id="fGoal"><input class="in" id="gText" placeholder="Add a goal" required maxlength="200" aria-label="Goal"><button class="btn pri" aria-label="Add goal">Add</button></form>
             </div>
             <div class="card hb">
               <header><h2>Handoff notes</h2></header>
@@ -941,7 +941,7 @@ dialog.more button.mi svg{color:var(--bad)}
   <div class="sect" id="xCheck"><div class="ckhead"><b>Planning checklist</b><span class="pill" id="xCkCount"></span></div>
     <ul class="ck" id="xCkList"></ul>
     <div><button type="button" class="btn sm" id="xCkTpl">Add the standard steps</button></div>
-    <div class="ckadd"><input class="in" id="ckText" placeholder="Add a step" maxlength="200" aria-label="Checklist step"><button type="button" class="btn pri sm" id="ckAdd">Add</button></div>
+    <div class="ckadd"><input class="in" id="ckText" placeholder="Add a step" maxlength="200" aria-label="Checklist step"><button type="button" class="btn pri sm" id="ckAdd" aria-label="Add checklist step">Add</button></div>
   </div>
   <div class="sect" id="xAtt"><div class="ckhead"><b>Who came</b><span class="pill" id="xAttN"></span></div>
     <textarea class="in" id="attText" rows="3" maxlength="6000" placeholder="One name per line, or separated by commas" aria-label="Who came"></textarea>
@@ -1416,7 +1416,7 @@ function renderMembers(){
       +'<div class="meta"><div class="line">'+ic('mail')+emailLine(m,self)+'</div>'
       +'<div class="line">'+ic('check')+openN+(openN===1?' open task':' open tasks')+'</div>'
       +'<div class="line">'+ic('clock')+'<span>'+oo+'</span></div></div>'
-      +'<div class="foot"><button class="btn sm" type="button" data-act="oneonone">Log one-on-one today</button></div></div>';
+      +'<div class="foot"><button class="btn sm" type="button" data-act="oneonone" aria-label="Log one-on-one with '+esc(m.name)+' today">Log one-on-one today</button></div></div>';
   }).join(''):'<div class="card empty"><b>No one on the board yet</b></div>');
 }
 // announcements
@@ -1453,10 +1453,10 @@ function prospectRow(p){
   return '<li class="prow" data-id="'+esc(p.id)+'">'+av(p.name)
     +'<div class="body"><button type="button" class="title" data-act="pedit">'+esc(p.name)+'</button><div class="sub">'+bits.join(' · ')+'</div>'+(p.notes?'<div class="sub">'+esc(String(p.notes).slice(0,140))+'</div>':'')+'</div>'
     +'<div class="ctl">'+(needsFollow(p)?'<span class="pill warn">Follow up</span>':'')
-    +'<select class="in sm" data-f="status" aria-label="Where they are">'+stageOpts(st)+'</select>'
-    +'<select class="in sm" data-f="owner" aria-label="Who\'s reaching out">'+ownerOpts(p.owner,'No one yet')+'</select>'
-    +'<button class="btn sm" type="button" data-act="pcontact">Reached out today</button>'
-    +'<button class="btn sm" type="button" data-act="pcame">Came to an event</button>'
+    +'<select class="in sm" data-f="status" aria-label="Where '+esc(p.name)+' is">'+stageOpts(st)+'</select>'
+    +'<select class="in sm" data-f="owner" aria-label="Who\'s reaching out to '+esc(p.name)+'">'+ownerOpts(p.owner,'No one yet')+'</select>'
+    +'<button class="btn sm" type="button" data-act="pcontact" aria-label="Reached out to '+esc(p.name)+' today">Reached out today</button>'
+    +'<button class="btn sm" type="button" data-act="pcame" aria-label="'+esc(p.name)+' came to an event">Came to an event</button>'
     +'<button class="del" type="button" data-act="del" aria-label="Remove '+esc(p.name)+'">'+ic('trash')+'</button></div></li>';
 }
 function renderProspects(){
@@ -1986,6 +1986,7 @@ $('#main').addEventListener('change',e=>{
 });
 $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)db.set(u.c,u.id,u.data)});
 
+document.querySelectorAll('dialog').forEach((d,i)=>{if(d.getAttribute('aria-label')||d.getAttribute('aria-labelledby'))return;const h=d.querySelector('h1,h2');if(h){h.id=h.id||'dlgh'+i;d.setAttribute('aria-labelledby',h.id)}else d.setAttribute('aria-label',{dDetail:'Event details',dSearch:'Search the hub'}[d.id]||'Dialog')});
 show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');render();
 // Email verification links land here as ?verify=...
 (async()=>{const q=new URLSearchParams(location.search),t=q.get('verify');if(!t)return;
@@ -1997,7 +1998,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='31';
+const BUILD='32';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
