@@ -372,6 +372,13 @@ dialog .foot .left{margin-right:auto}
 .detail .sect b{font-size:13px;color:var(--ink2)}
 dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
 .ckhead{display:flex;align-items:center;gap:8px}
+.attpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0;max-height:300px;overflow:auto}
+.attpick label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;min-width:0}
+.attpick label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attpick label:has(.chk:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.attpick .grp{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--mut);margin-top:4px}
+#attFind{margin-top:8px;width:100%}
+.rosseed{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-top:1px solid var(--line)}
 .ck{list-style:none;margin:0;padding:0;display:grid}
 .ck li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .ck li:first-child{border-top:0}
@@ -986,6 +993,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
           <div class="acts"><button type="button" class="btn" data-go="votes"><svg width="16" height="16"><use href="#i-vote"/></svg>Votes</button><button type="button" class="btn" data-go="resources"><svg width="16" height="16"><use href="#i-link"/></svg>Resources</button><button type="button" class="btn" data-go="ideas"><svg width="16" height="16"><use href="#i-bulb"/></svg>Suggest a feature</button><button type="button" class="btn pri" data-act="newMember"><svg width="16" height="16"><use href="#i-plus"/></svg>Add member</button></div>
         </div>
         <div class="roster" id="mList" data-col="members"></div>
+        <div class="card" style="margin-top:18px" id="rosCard"><header><h2>Chapter members</h2><span class="pill" id="rosN" hidden></span></header><form class="addrow" id="fRos"><input class="in" id="rosName" placeholder="Add a chapter member" required maxlength="80" autocomplete="off" aria-label="Chapter member name"><select class="in" id="rosGrade" aria-label="Grade" style="flex:0 0 96px"><option value="">Grade</option><option value="8">8th</option><option value="9">9th</option><option value="10">10th</option><option value="11">11th</option><option value="12">12th</option></select><button class="btn pri" aria-label="Add chapter member">Add</button></form><div class="rosseed" id="rosSeed" hidden><small class="hint" id="rosSeedHint"></small><button type="button" class="btn sm" id="rosSeedBtn">Add them</button></div><ul class="rows" id="rosList" data-col="roster"></ul></div>
         <div class="card" style="margin-top:18px"><header><h2>Who comes to events</h2><span class="pill" id="attN" hidden></span></header><ul class="rows" id="attList"></ul></div>
       </section>
 
@@ -1175,7 +1183,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <div class="ckadd"><input class="in" id="ckText" placeholder="Add a step" maxlength="200" aria-label="Checklist step"><button type="button" class="btn pri sm" id="ckAdd" aria-label="Add checklist step">Add</button></div>
   </div>
   <div class="sect" id="xAtt"><div class="ckhead"><b>Who came</b><span class="pill" id="xAttN"></span></div>
-    <textarea class="in" id="attText" rows="3" maxlength="6000" placeholder="One name per line, or separated by commas" aria-label="Who came"></textarea>
+    <input class="in sm" id="attFind" type="search" placeholder="Find a name" autocomplete="off" aria-label="Find a name" hidden><div class="attpick" id="attPick"></div><textarea class="in" id="attText" rows="2" maxlength="6000" placeholder="Guests or anyone not on the list, one per line" aria-label="Others who came"></textarea>
     <div class="r2"><small class="hint" id="attHint"></small><button type="button" class="btn sm pri" id="attSave">Save</button></div>
   </div>
   <div class="sect" id="xRecap"><div class="ckhead"><b>Recap</b><span class="pill ok" id="xRcDone" hidden>Saved</span></div>
@@ -1281,9 +1289,9 @@ const TODAY=iso(new Date());
 const FIRST='2027-01-19',TIME='7:15 to 8:15 PM',PLACE='Etz Chayim';
 const nextMeeting=from=>{let m=FIRST;while(m<from)m=addDays(m,14);return m};
 const NEXT=nextMeeting(TODAY);
-const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook','requests','comments','votes','ballots','proposals','attendance','resources','recaps'];
+const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook','requests','comments','votes','ballots','proposals','attendance','resources','recaps','roster'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
-const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[],comments:[],votes:[],ballots:[],proposals:[],attendance:[],resources:[],recaps:[]});
+const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[],comments:[],votes:[],ballots:[],proposals:[],attendance:[],resources:[],recaps:[],roster:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
 let FEED='',JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
@@ -2162,17 +2170,57 @@ function fillAfter(it){
   const show=it.kind==='event'&&it.date<=TODAY;afterEv=show?it.id:'';
   $('#xAtt').hidden=!show;$('#xRecap').hidden=!show;if(!show)return;
   const a=attOf(it.id),N=attNames(a),r=recapOf(it.id);
-  $('#attText').value=N.join('\n');$('#xAttN').textContent=N.length?N.length+' came':'';$('#xAttN').hidden=!N.length;
+  attFill(N);
   $('#attHint').textContent=a&&a.by?'Saved by '+a.by+(a.at?' '+ago(+a.at):''):'Used for the attendance list on the Board page.';
   $('#rcWent').value=r?r.went||'':'';$('#rcChange').value=r?r.change||'':'';$('#rcCount').value=r&&r.count?r.count:N.length?String(N.length):'';
   $('#xRcDone').hidden=!r;$('#rcHint').textContent=r&&r.by?'Last saved by '+r.by+(r.at?' '+ago(+r.at):''):'Helps whoever plans this next year.';
 }
-$('#attSave').addEventListener('click',()=>{if(!afterEv||!me)return;const seen={},N=$('#attText').value.split(/[\n,]+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x&&!seen[nkey(x)]&&(seen[nkey(x)]=1));
+$('#attSave').addEventListener('click',()=>{if(!afterEv||!me)return;const seen={},N=attPicked().concat($('#attText').value.split(/[\n,]+/)).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x&&!seen[nkey(x)]&&(seen[nkey(x)]=1));
   db.set('attendance','att_'+afterEv,{event:afterEv,names:N.join('\n'),by:me,at:Date.now()}).then(ok=>{if(ok){const ev=S.events.find(x=>x.id===afterEv);if(ev&&$('#dDetail').open)fillAfter({kind:'event',id:ev.id,date:ev.date})}});
   $('#xAttN').textContent=N.length+' came';$('#xAttN').hidden=!N.length;toast(N.length?'Saved. '+N.length+(N.length===1?' person came.':' people came.'):'Saved.')});
 $('#rcSave').addEventListener('click',()=>{if(!afterEv||!me)return;const w=$('#rcWent').value.trim(),c=$('#rcCount').value.replace(/\D/g,'').slice(0,4),ch=$('#rcChange').value.trim();
   if(!w&&!c&&!ch){toast('Write how it went first.');return}
   db.set('recaps','rc_'+afterEv,{event:afterEv,went:w,count:c,change:ch,by:me,at:Date.now()});$('#xRcDone').hidden=false;toast('Recap saved.')});
+// Chapter members: the people we check off at events (board members are listed too).
+const rosterAll=()=>S.roster.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const onRoster=n=>S.roster.some(r=>nkey(r.name)===nkey(n));
+const gradeTxt=g=>/^(8|9|1[0-2])$/.test(String(g))?String(g)+'th':'';
+function attPeople(){
+  const seen={},B=[],R=[];
+  members().forEach(m=>{const k=nkey(m.name);if(k&&!seen[k]){seen[k]=1;B.push(m.name)}});
+  rosterAll().forEach(r=>{const k=nkey(r.name);if(k&&!seen[k]){seen[k]=1;R.push(r.name)}});
+  return {B,R};
+}
+function attFill(N){
+  const {B,R}=attPeople(),all=B.concat(R),inList=new Set(all.map(nkey)),got=new Set(N.map(nkey));
+  const box=(n)=>'<label><input type="checkbox" class="chk" value="'+esc(n)+'"'+(got.has(nkey(n))?' checked':'')+'><span>'+esc(n)+'</span></label>';
+  $('#attPick').innerHTML=(B.length?'<div class="grp">Board</div>'+B.map(box).join(''):'')+(R.length?'<div class="grp">Chapter members</div>'+R.map(box).join(''):'<div class="grp">Add chapter members on the Board page to check them off here.</div>');
+  $('#attFind').value='';$('#attFind').hidden=all.length<16;
+  $('#attText').value=N.filter(n=>!inList.has(nkey(n))).join('\n');
+  attCount();
+}
+const attPicked=()=>[...document.querySelectorAll('#attPick .chk:checked')].map(i=>i.value);
+function attCount(){const seen={},n=attPicked().concat($('#attText').value.split(/[\n,]+/)).map(x=>x.trim()).filter(x=>x&&!seen[nkey(x)]&&(seen[nkey(x)]=1)).length;$('#xAttN').textContent=n?n+' came':'';$('#xAttN').hidden=!n}
+$('#attPick').addEventListener('change',attCount);
+$('#attText').addEventListener('input',attCount);
+$('#attFind').addEventListener('input',()=>{const q=nkey($('#attFind').value);document.querySelectorAll('#attPick label').forEach(l=>{l.hidden=!!q&&!nkey(l.textContent).includes(q)})});
+$('#fRos').addEventListener('submit',e=>{e.preventDefault();const n=$('#rosName').value.replace(/\s+/g,' ').trim();if(!n)return;
+  if(onRoster(n)||member(n)){toast(n+' is already on the list.');return}
+  db.add('roster',{name:n,grade:$('#rosGrade').value,by:me,at:Date.now()});$('#rosName').value='';$('#rosName').focus()});
+function rosSeedNames(){const seen={},out=[];S.attendance.forEach(a=>attNames(a).forEach(n=>{const k=nkey(n);if(!seen[k]&&!onRoster(n)&&!member(n)){seen[k]=1;out.push(n)}}));return out}
+$('#rosSeedBtn').addEventListener('click',async()=>{const L=rosSeedNames();if(!L.length)return;const b=$('#rosSeedBtn');b.disabled=true;b.textContent='Adding…';const t0=Date.now();
+  for(let i=0;i<L.length;i+=5)await Promise.all(L.slice(i,i+5).map((n,j)=>db.add('roster',{name:n,grade:'',by:me,at:t0+i+j})));
+  b.disabled=false;b.textContent='Add them';toast('Added '+L.length+(L.length===1?' person':' people')+' from past attendance.')});
+function renderRoster(){
+  const L=rosterAll();
+  $('#rosN').textContent=L.length+(L.length===1?' member':' members');$('#rosN').hidden=!L.length;
+  if(!loaded){$('#rosList').innerHTML=skel(2);$('#rosSeed').hidden=true;return}
+  const seed=rosSeedNames();$('#rosSeed').hidden=!seed.length;$('#rosSeedHint').textContent=seed.length?seed.length+(seed.length===1?' person':' people')+' from past attendance '+(seed.length===1?'isn\'t':'aren\'t')+' on this list yet.':'';
+  const cnt={};S.attendance.forEach(a=>{if(!S.events.some(x=>x.id===a.event))return;attNames(a).forEach(n=>{const k=nkey(n);cnt[k]=(cnt[k]||0)+1})});
+  put($('#rosList'),L.length?L.map(r=>{const n=cnt[nkey(r.name)]||0,g=gradeTxt(r.grade);
+    return '<li data-id="'+esc(r.id)+'">'+av(r.name)+'<div class="body"><div class="title">'+esc(r.name)+(g?' <span class="pill">'+esc(g)+'</span>':'')+'</div><div class="sub">'+(n?n+(n===1?' event':' events')+' so far':'No events marked yet')+'</div></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Remove '+esc(r.name)+' from chapter members">'+ic('trash')+'</button></div></li>'}).join('')
+    :empty('No chapter members yet','Add names here, then check people off under Who came on each event.'));
+}
 function renderAttendance(){
   const by={};
   S.attendance.forEach(a=>{const ev=S.events.find(x=>x.id===a.event);if(!ev)return;attNames(a).forEach(n=>{const k=nkey(n),x=by[k]=by[k]||{name:n,n:0,last:null};x.n++;if(!x.last||String(ev.date)>String(x.last.date))x.last=ev})});
@@ -2211,7 +2259,7 @@ $('#fRes').addEventListener('submit',e=>{e.preventDefault();const t=$('#rsTitle'
   closeDlg($('#dRes'))});
 $('#rsDel').addEventListener('click',()=>{const r=S.resources.find(x=>x.id===resEditing);closeDlg($('#dRes'));if(r)removeItem('resources',r)});
 
-function render(){renderComments();renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();renderVotes();renderProposals();renderResources();renderAttendance();if($('#dDetail').open&&ckEvent)renderChecklist()}
+function render(){renderComments();renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();renderVotes();renderProposals();renderResources();renderAttendance();renderRoster();if($('#dDetail').open&&ckEvent)renderChecklist()}
 
 
 // search: instant results from the hub, and AI answers from the server
@@ -2445,7 +2493,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='46';
+const BUILD='47';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
