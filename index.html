@@ -2167,7 +2167,7 @@ function attSub(e){const n=attNames(attOf(e.id)).length;return n?' · '+n+' came
 function recapBadge(e){return recapOf(e.id)?' <span class="pill ok">Recap</span>':''}
 let afterEv='';
 function fillAfter(it){
-  const show=it.kind==='event'&&it.date<=TODAY;afterEv=show?it.id:'';
+  const show=it.kind==='event'&&it.date<=iso(new Date());afterEv=show?it.id:'';
   $('#xAtt').hidden=!show;$('#xRecap').hidden=!show;if(!show)return;
   const a=attOf(it.id),N=attNames(a),r=recapOf(it.id);
   attFill(N);
@@ -2493,7 +2493,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='47';
+const BUILD='48';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
