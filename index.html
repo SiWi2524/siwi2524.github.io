@@ -1322,7 +1322,7 @@ const SITE_IC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 function siteLink(m){const u=memberSite(m);return u?'<a class="btn sm site" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(m.name)+'\'s website (opens in a new tab)">'+SITE_IC+'Website</a>':''}
 
 // talking to the Google Sheet
-const API='https://script.google.com/macros/s/AKfycbxZXcdZq_K_ZFMLDRttgcbeznyXHIqb_Jdja4oVpqtKCiW0wASbu2oji0RnTcZtUN7H/exec';
+const API='/api/rpc';
 async function call(fn,...a){let r;try{r=await fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:a})})}catch(e){throw new Error('NETWORK')}const j=await r.json().catch(()=>({ok:false,error:'BAD_REPLY'}));if(!j.ok)throw new Error(j.error||'ERROR');return j.data}
 function norm(d){
   const o={};
@@ -1345,7 +1345,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render();bbyoSync()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/[\w.-]+\/api\/feed\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render();bbyoSync()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1655,7 +1655,7 @@ function gLink(it,series){
   return u;
 }
 function aLink(it,series){
-  if(!/^https:\/\/script\.google\.com\//.test(APPURL))return '';
+  if(!/^https?:\/\/[\w.:-]+\/api\/ics$/.test(APPURL))return '';
   const q=(k,v)=>'&'+k+'='+encodeURIComponent(v);
   return APPURL+'?ics=1'+(it.kind==='meeting'?q('d',series?NEXT:it.date)+q('k','m')+(series?q('r','1'):''):q('d',it.date)+q('t',it.name)+(it.note?q('n',it.note):''));
 }
@@ -2493,7 +2493,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='48';
+const BUILD='49';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,

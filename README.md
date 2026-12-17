@@ -1,11 +1,36 @@
 # SiWi board hub
 
-The web page for the SiWi AZA high board hub. The data lives in a Google Sheet behind a Google Apps Script web app; this page talks to it.
+The web page for the SiWi AZA high board hub, and its server.
+
+- `index.html`: the page. It calls the server at `/api/rpc`.
+- `api/`: Vercel functions. `rpc.js` answers the page; `feed.js` is the live calendar feed;
+  `ics.js` makes "Add to calendar" files; `cron.js` runs once a day (due-soon emails,
+  Instagram tasks, the reminder before each board meeting); `migrate.js` imports the old Google Sheet.
+- `lib/`: the server's logic (`hub.js`), database access (`db.js`), emails (`mail.js`, `templates.js`).
+
+Data lives in Postgres on Neon (connected through the Vercel Marketplace, which sets `DATABASE_URL`).
+Emails go through Resend.
+
+## Settings (Vercel environment variables)
+
+| Name | What it is |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string (set by the Neon integration) |
+| `BOARD_CODE` | The board code new members type to set up a PIN |
+| `RESEND_API_KEY` | Resend key for sending emails |
+| `MAIL_FROM` | Sender, e.g. `SiWi board hub <hub@boardhub.siwi2524.com>` |
+| `GEMINI_KEY` | Google Gemini key for the AI search (optional) |
+| `CRON_SECRET` | Vercel sends it to `/api/cron`; any long random string |
+| `MIGRATE_SECRET` | Only while importing from the Sheet; delete afterwards |
+
+## Testing
+
+    brew install postgresql@17          # once
+    DATABASE_URL=postgres://... npm test   # uses (and empties) that database
+    DATABASE_URL=postgres://... node scripts/dev.mjs   # the page on http://localhost:3000
 
 ## Publishing a change
 
 Phones keep a saved copy of the page for up to 10 minutes. The page checks `version.txt` each time it opens and reloads when it differs from `BUILD` in `index.html`. When you change the page, raise the number in both places together.
 
-## Hosting
-
-boardhub.siwi2524.com is deployed by Vercel from the `main` branch of this repo. Each push to `main` publishes automatically.
+boardhub.siwi2524.com is deployed by Vercel from the `main` branch. Each push to `main` publishes automatically; other branches get preview links.
