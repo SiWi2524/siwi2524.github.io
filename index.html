@@ -553,11 +553,9 @@ dialog.more h2{font-size:22px}
 .pstage b{font-size:32px;line-height:1.05}
 .rstats b{font-size:28px;line-height:1.1}
 
-/* sidebar: deeper green, chrome edge, faint glowing star */
+/* sidebar: deeper green, chrome edge */
 .side{background:linear-gradient(180deg,#1e4f39,#173f2d);color:rgb(255 255 255/.88);isolation:isolate;box-shadow:inset 0 46px 60px -44px rgb(6 30 19/.5),inset 0 -46px 60px -44px rgb(6 30 19/.5)}
 .side::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;pointer-events:none;background:linear-gradient(180deg,transparent,#9fb0a7 18%,#ffffff 50%,#9fb0a7 82%,transparent);box-shadow:0 0 14px rgb(255 255 255/.35)}
-.side::before,.gate .brandside::before{content:"";position:absolute;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M50 8 86.4 71H13.6z'/%3E%3Cpath d='M50 92 13.6 29h72.8z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 10px rgb(255 255 255/.9)) drop-shadow(0 0 26px rgb(255 255 255/.5))}
-.side::before{left:50%;bottom:96px;width:150px;height:150px;transform:translateX(-50%);opacity:.13}
 .mark{background:var(--chrome);color:var(--dark);font-family:"UnifrakturMaguntia","Instrument Serif",serif;font-weight:400;font-size:19px;letter-spacing:0;border:1px solid rgb(255 255 255/.75);box-shadow:inset 0 1px 0 rgb(255 255 255/.9),inset 0 -1px 0 rgb(20 50 34/.18),0 8px 20px -10px rgb(8 32 21/.7)}
 .logo b{font-size:21px;line-height:1.1}
 .logo span,.sidefoot .who span{color:rgb(255 255 255/.78)}
@@ -662,7 +660,6 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
 /* sign-in gate */
 .gate{background:radial-gradient(40% 40% at 80% 14%,rgb(185 214 194/.13),transparent 72%),radial-gradient(45% 50% at 100% 100%,rgb(8 34 22/.3),transparent 70%),#2f7350}
 .gate .brandside{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(160deg,#1e4f39,#173f2d);box-shadow:1px 0 0 rgb(255 255 255/.3),inset 0 -60px 80px -50px rgb(6 30 19/.6)}
-.gate .brandside::before{right:48px;top:9%;width:min(46vh,360px);height:min(46vh,360px);opacity:.2}
 .gate .brandside .mark{font-size:22px}
 .gate .brandside h1{font-size:52px;line-height:1.04;padding-bottom:4px}
 .gate .brandside p{color:rgb(255 255 255/.88)}
@@ -681,7 +678,6 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   .in.sm,.sbox input,input,select,textarea{font-size:16px}
   .gate .brandside{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;box-shadow:0 1px 0 rgb(255 255 255/.3)}
   .gate .brandside h1{font-size:26px;margin-top:0}
-  .gate .brandside::before{right:-10px;top:50%;width:92px;height:92px;transform:translateY(-50%)}
   .gate .formside{place-items:start center;padding:20px 14px calc(24px + env(safe-area-inset-bottom))}
   .gbox{padding:24px 18px}
   .main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -2493,7 +2489,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='49';
+const BUILD='50';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
