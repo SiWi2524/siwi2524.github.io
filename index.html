@@ -491,6 +491,8 @@ dialog.more a.on svg{color:var(--acc)}
 dialog.more .count{margin-left:auto;background:var(--accBg);color:var(--acc);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
 dialog.more hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 dialog.more button.mi{color:var(--bad)}
+dialog.more button.mi.hap{color:var(--ink)}
+.hapsw{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 dialog.more button.mi svg{color:var(--bad)}
 @media(max-width:820px){
   .chk{width:24px;height:24px;border-radius:7px}
@@ -728,6 +730,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1 1"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1-1"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-vib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/></symbol>
 </svg>
 
 <div class="app">
@@ -1030,6 +1033,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
     <a href="#ideas" data-v="ideas"><svg width="20" height="20"><use href="#i-bulb"/></svg>Feature ideas</a>
   </nav>
   <hr>
+  <button type="button" class="mi hap" id="hapToggle" aria-pressed="true"><svg width="20" height="20"><use href="#i-vib"/></svg><span id="hapLbl">Haptics on</span></button>
   <button type="button" class="mi" data-act="signout"><svg width="20" height="20"><use href="#i-out"/></svg>Sign out</button>
 </dialog>
 
@@ -1424,11 +1428,42 @@ function put(el,html){
   delete pending[el.id];el.innerHTML=html;
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{for(const id in pending){const el=document.getElementById(id);if(el)put(el,pending[id])}},0));
+// Haptics: a light tap on phones. Android uses the Vibration API. iPhone Safari has no
+// Vibration API, so we tap a hidden iOS switch, which iOS 18+ answers with a system tap.
+const HAP_ON=()=>ls('siwi-haptics')!=='off';
+const hapTouch=matchMedia('(pointer:coarse)');
+let hapLbl=null,hapLast=0;
+function hapIOS(){
+  if(!hapLbl){
+    const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapSw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');
+    hapLbl=document.createElement('label');hapLbl.htmlFor='hapSw';hapLbl.className='hapsw';hapLbl.setAttribute('aria-hidden','true');hapLbl.appendChild(i);
+    const stop=e=>e.stopPropagation();hapLbl.addEventListener('click',stop);i.addEventListener('click',stop);
+    document.body.appendChild(hapLbl);
+  }
+  const f=document.activeElement;
+  try{hapLbl.click()}catch(e){}
+  if(f&&f!==document.activeElement&&f.focus)try{f.focus({preventScroll:true})}catch(e){}
+}
+function hap(kind,force){
+  if(!force&&(!hapTouch.matches||!HAP_ON()))return;
+  const now=Date.now();if(kind!=='err'&&now-hapLast<60)return;hapLast=now;
+  if(navigator.vibrate){try{navigator.vibrate(kind==='err'?[25,60,25]:kind==='ok'?[12,50,12]:8)}catch(e){}return}
+  hapIOS();
+}
+function hapShow(){const on=HAP_ON();$('#hapLbl').textContent=on?'Haptics on':'Haptics off';$('#hapToggle').setAttribute('aria-pressed',on?'true':'false')}
+$('#hapToggle').addEventListener('click',()=>{const on=!HAP_ON();ls('siwi-haptics',on?null:'off');hapShow();if(on)hap('ok',true)});
+hapShow();
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button,a[href],summary,[role="button"],input[type="checkbox"],input[type="radio"]');
+  if(!b||b.disabled||b.closest('.hapsw'))return;
+  if(b.id==='hapToggle')return;
+  hap('tap');
+},true);
 function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
 function showToast(){const t=$('#toast');t.hidden=false;if(t.showPopover){try{t.hidePopover()}catch(_){}try{t.showPopover()}catch(_){}}}
 function hideToast(){const t=$('#toast');if(t.hidePopover){try{t.hidePopover()}catch(_){}}t.hidden=true}
 function toast(msg,withUndo){
-  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;showToast();
+  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;showToast();hap(/\b(can't|couldn't|doesn't|isn't|only|first|still loading|enter an|pick a|add \d|try again|too many)\b/i.test(msg)?'err':'ok');
   clearTimeout(toastT);toastT=setTimeout(()=>{hideToast();undo=null},6000);
 }
 const skel=n=>Array.from({length:n},()=>'<li><div class="body"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px"></div></div></li>').join('');
@@ -2410,7 +2445,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='45';
+const BUILD='46';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
