@@ -2,7 +2,14 @@
   "name": "siwi-board-hub",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
-  "scripts": { "test": "node --test test/" },
-  "dependencies": { "pg": "^8.13.1" }
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@vercel/oidc": "^6.0.3",
+    "pg": "^8.13.1"
+  }
 }

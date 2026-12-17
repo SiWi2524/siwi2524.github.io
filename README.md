@@ -20,6 +20,7 @@ Emails go through Resend.
 | `RESEND_API_KEY` | Resend key for sending emails |
 | `MAIL_FROM` | Sender, e.g. `SiWi board hub <hub@boardhub.siwi2524.com>` |
 | `GEMINI_KEY` | Google Gemini key for the AI search (optional) |
+| `AI_GATEWAY` | Set to `1` to run AI search through Vercel AI Gateway instead of `GEMINI_KEY` (needs a card on the Vercel account); `AI_GATEWAY_MODEL` picks the model |
 | `CRON_SECRET` | Vercel sends it to `/api/cron`; any long random string |
 | `MIGRATE_SECRET` | Only while importing from the Sheet; delete afterwards |
 
