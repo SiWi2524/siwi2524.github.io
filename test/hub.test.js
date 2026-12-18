@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 process.env.BOARD_CODE = 'test-board-code';
 process.env.CRON_SECRET = 'cron-secret-for-tests';
+process.env.DAILY_JOB = 'on';
 process.env.MIGRATE_SECRET = 'migrate-secret-for-tests-0123456789abcdef';
 delete process.env.RESEND_API_KEY;
 delete process.env.GEMINI_KEY;
@@ -346,4 +347,16 @@ test('migrate endpoint: needs the secret, replaces tables, keeps PINs, feed toke
   assert.equal(await D.kvGet(q(), 'FEED_TOKEN'), 'f'.repeat(40));
   assert.ok(await D.kvGet(q(), 'ev_abc'));
   assert.equal(await D.kvGet(q(), 'ev_old'), null);
+});
+
+test('the daily job is paused unless DAILY_JOB=on', async () => {
+  const res = () => ({ status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } });
+  delete process.env.DAILY_JOB;
+  try {
+    const r = res();
+    await cronApi({ headers: { authorization: 'Bearer cron-secret-for-tests' }, query: {} }, r);
+    assert.equal(r.code, 200);
+    assert.equal(r.body.daily, 'paused');
+    assert.match(r.body.result, /^paused/);
+  } finally { process.env.DAILY_JOB = 'on'; }
 });

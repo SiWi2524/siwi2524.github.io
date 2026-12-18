@@ -22,6 +22,7 @@ Emails go through Resend.
 | `GEMINI_KEY` | Google Gemini key for the AI search (optional) |
 | `AI_GATEWAY` | Set to `1` to run AI search through Vercel AI Gateway instead of `GEMINI_KEY` (needs a card on the Vercel account); `AI_GATEWAY_MODEL` picks the model |
 | `CRON_SECRET` | Vercel sends it to `/api/cron`; any long random string |
+| `DAILY_JOB` | `on` turns on the daily emails and Instagram tasks. Leave unset until the old site's daily trigger is off |
 | `MIGRATE_SECRET` | Only while importing from the Sheet; delete afterwards |
 
 ## Testing
