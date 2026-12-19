@@ -260,6 +260,10 @@ test('rows keep their order after edits, like Sheet rows', async () => {
   await API.saveItem(AVI, 'goals', 'g2', { role: 'x', text: 'two' }, false);
   await API.saveItem(AVI, 'goals', 'g1', { text: 'one again' }, true);
   assert.deepEqual((await D.rows(q(), 'goals')).map(g => g.id), ['g1', 'g2']);
+  await API.saveItem(AVI, 'goals', 'g2', { details: 'more about two' }, true);
+  const g2 = await D.rowById(q(), 'goals', 'g2');
+  assert.equal(g2.details, 'more about two');
+  assert.equal(g2.text, 'two');
 });
 
 test('calendar: feed needs the token, ics builds a valid file', async () => {

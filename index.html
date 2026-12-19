@@ -135,6 +135,9 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .hb .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
 .goals li.done .t{text-decoration:line-through;color:var(--mut)}
 .goals .t{font-size:14px;overflow-wrap:anywhere}
+.goals .gd{display:block;width:100%;margin-top:4px;padding:4px 0;border:0;border-radius:0;background:transparent;box-shadow:none;resize:none;overflow:hidden;min-height:0;line-height:1.45;font-size:13px;color:var(--mut)}
+.goals .gd:focus{outline:none;color:inherit;border-bottom:1px solid var(--line)}
+@media(max-width:820px){.goals .gd{font-size:16px}}
 
 /* signed-in mark */
 .joined{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;vertical-align:-3px;margin-left:6px;flex:none}
@@ -2042,13 +2045,19 @@ function renderRoles(){
   put($('#rTasks'),!loaded?skel(2):T.length?T.map(taskRow).join(''):empty('No open tasks',''));
   const G=S.goals.filter(g=>rkey(g.role)===rkey(roleSel)).sort((a,b)=>(goalDone(a)-goalDone(b))||(+a.at||0)-(+b.at||0));
   $('#rGoalN').textContent=G.filter(goalDone).length+'/'+G.length;
-  put($('#rGoals'),!loaded?skel(2):G.length?G.map(g=>'<li class="'+(goalDone(g)?'done':'')+'" data-id="'+esc(g.id)+'"><input type="checkbox" class="chk" data-f="done" aria-label="Goal done: '+esc(g.text)+'"'+(goalDone(g)?' checked':'')+'><div class="body"><div class="t">'+esc(g.text)+'</div></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Delete goal: '+esc(g.text)+'">'+ic('trash')+'</button></div></li>').join(''):empty('No goals yet','Add two or three things this role wants to get done this term.'));
+  put($('#rGoals'),!loaded?skel(2):G.length?G.map(g=>'<li class="'+(goalDone(g)?'done':'')+'" data-id="'+esc(g.id)+'"><input type="checkbox" class="chk" data-f="done" aria-label="Goal done: '+esc(g.text)+'"'+(goalDone(g)?' checked':'')+'><div class="body"><div class="t">'+esc(g.text)+'</div><textarea class="gd" data-f="details" rows="1" maxlength="2000" placeholder="Add details" aria-label="Details for goal: '+esc(g.text)+'">'+esc(g.details||'')+'</textarea></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Delete goal: '+esc(g.text)+'">'+ic('trash')+'</button></div></li>').join(''):empty('No goals yet','Add two or three things this role wants to get done this term.'));
   const hb=S.handbook.find(h=>rkey(h.role)===rkey(roleSel));
   if(hbRole!==rkey(roleSel)||!$('#hbText').matches(':focus')&&$('#hbSave').disabled){$('#hbText').value=hb?hb.text:'';$('#hbSave').disabled=true;hbRole=rkey(roleSel)}
   $('#hbMeta').textContent=hb&&hb.by?'Last saved by '+hb.by+(hb.at?' '+ago(+hb.at):''):'Kept for whoever has this role next';
 }
 $('#rChips').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;roleSel=b.dataset.role;renderRoles()});
-$('#fGoal').addEventListener('submit',e=>{e.preventDefault();const t=$('#gText').value.trim();if(!t||!roleSel)return;db.add('goals',{role:roleSel,text:t,done:'',by:me,at:Date.now()});$('#gText').value=''});
+// Details boxes grow to fit. They can't be measured while this page is hidden, so fit again when the list appears or changes width.
+function gdFit(t){t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+'px'}
+const gdFitAll=()=>$$('#rGoals .gd').forEach(gdFit);
+new MutationObserver(gdFitAll).observe($('#rGoals'),{childList:true});
+if(window.ResizeObserver)new ResizeObserver(gdFitAll).observe($('#rGoals'));
+$('#rGoals').addEventListener('input',e=>{if(e.target.matches('.gd'))gdFit(e.target)});
+$('#fGoal').addEventListener('submit',e=>{e.preventDefault();const t=$('#gText').value.trim();if(!t||!roleSel)return;db.add('goals',{role:roleSel,text:t,done:'',details:'',by:me,at:Date.now()});$('#gText').value=''});
 $('#hbText').addEventListener('input',()=>{$('#hbSave').disabled=false});
 $('#hbSave').addEventListener('click',()=>{if(!roleSel)return;db.set('handbook','hb_'+rkey(roleSel),{role:roleSel,text:$('#hbText').value,by:me,at:Date.now()});$('#hbSave').disabled=true;toast('Handoff notes saved.')});
 
@@ -2489,7 +2498,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='50';
+const BUILD='51';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
