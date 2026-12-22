@@ -508,7 +508,7 @@ dialog.more button.mi.hap{color:var(--ink)}
 .hx{position:relative;display:grid}
 .hx:has(>[hidden]){display:none}
 .hx>input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hx:has(>:disabled)>input,.nohap .hx>input{display:none}
+.hx:has(>:disabled)>input,.nohap .hx>input,.noticks .hx>input{display:none}
 dialog.more button.mi svg{color:var(--bad)}
 @media(max-width:820px){
   .chk{width:24px;height:24px;border-radius:7px}
@@ -652,6 +652,7 @@ dialog{background:linear-gradient(160deg,#235a42,#173f2d);border:1px solid rgb(2
 dialog::backdrop{background:rgb(6 30 19/.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog.more{border-radius:20px 20px 0 0;border-bottom:0}
 dialog.more .grab{background:rgb(255 255 255/.45)}
+dialog.more{overscroll-behavior:contain}dialog.more::backdrop{opacity:var(--bk,1)}
 dialog.more .count{background:var(--cream);color:var(--dark)}
 .cmlist li,.sai{background:rgb(8 32 21/.3)}
 .toast{background:#0f2419;border:1px solid rgb(255 255 255/.2)}
@@ -2407,6 +2408,23 @@ $('#tbMore').addEventListener('click',()=>openDlg($('#dMore')));
 // dialogs
 function openDlg(d){hap('medium');if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
 function closeDlg(d){if(d.close&&d.open)d.close();else d.removeAttribute('open')}
+/* a sheet with a bar at the top follows the finger down and closes when pulled far enough or flicked */
+function swipeDown(d){
+  let s=null,on=false,dy=0,pts=[];
+  const put=(y,ms)=>{const slow=ms&&!matchMedia('(prefers-reduced-motion:reduce)').matches;d.style.transition=slow?`transform ${ms}ms cubic-bezier(.2,.8,.3,1)`:'none';d.style.transform=y?`translateY(${y}px)`:'';d.style.setProperty('--bk',Math.max(0,1-y/d.offsetHeight));return slow?ms:0};
+  const end=ok=>{if(!on){s=null;return}on=false;s=null;const a=pts[0],b=pts[pts.length-1],v=b.t>a.t?(b.y-a.y)/(b.t-a.t):0,h=d.offsetHeight;
+    if(ok&&dy>0&&v>-.1&&(dy>Math.min(120,h*.3)||(v>.5&&dy>24)))setTimeout(()=>closeDlg(d),put(h,200));else put(0,200)};
+  d.addEventListener('touchstart',e=>{if(e.touches.length!==1){end(false);return}const t=e.touches[0];s=d.scrollTop<=0?{x:t.clientX,y:t.clientY}:null;on=false;dy=0},{passive:true});
+  d.addEventListener('touchmove',e=>{if(!s)return;const t=e.touches[0],mx=t.clientX-s.x,my=t.clientY-s.y;
+    if(!on){if(Math.abs(mx)<8&&Math.abs(my)<8)return;if(my<=Math.abs(mx)){s=null;return}on=true;s.y=t.clientY;pts=[]}
+    if(e.cancelable)e.preventDefault();dy=Math.max(0,t.clientY-s.y);pts.push({y:t.clientY,t:e.timeStamp});while(pts.length>2&&e.timeStamp-pts[0].t>100)pts.shift();put(dy,0)},{passive:false});
+  d.addEventListener('touchend',()=>end(true));d.addEventListener('touchcancel',()=>end(false));
+  d.addEventListener('close',()=>{s=null;on=false;put(0,0);d.style.removeProperty('--bk')});
+}
+$$('dialog').forEach(d=>{if(!d.querySelector('.grab'))return;swipeDown(d);
+  /* tick switches would block scrolling, so they go away while the sheet is too tall for the screen */
+  const fit=()=>{if(d.open)d.classList.toggle('noticks',d.scrollHeight>d.clientHeight+1)};
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(d);addEventListener('resize',fit)});
 $$('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>closeDlg(b.closest('dialog'))));
 $('#feedCopy').addEventListener('click',()=>{if(FEED)copyText(FEED).then(ok=>toast(ok?'Link copied. Share it only with the board.':'Could not copy the link.'))});
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg(d)}));
@@ -2528,7 +2546,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='52';
+const BUILD='53';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
