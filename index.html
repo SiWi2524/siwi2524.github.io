@@ -183,6 +183,8 @@ textarea.notes{width:100%;min-height:200px;resize:vertical;line-height:1.5}
 .in{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:9px 12px;min-height:42px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accBg)}
 textarea.in{resize:vertical;min-height:84px}
+/* iPhone date boxes ignore width unless their native look is off */
+@supports(-webkit-touch-callout:none){input[type=date].in{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:44px}input[type=date].in::-webkit-date-and-time-value{text-align:left}}
 .in.sm{min-height:34px;padding:5px 9px;font-size:13px;width:auto}
 select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:28px}
 .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
@@ -502,7 +504,11 @@ dialog.more .count{margin-left:auto;background:var(--accBg);color:var(--acc);bor
 dialog.more hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 dialog.more button.mi{color:var(--bad)}
 dialog.more button.mi.hap{color:var(--ink)}
-.hapsw{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+/* iPhone: an invisible switch over a button, so the tap gives a tick */
+.hx{position:relative;display:grid}
+.hx:has(>[hidden]){display:none}
+.hx>input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hx:has(>:disabled)>input,.nohap .hx>input{display:none}
 dialog.more button.mi svg{color:var(--bad)}
 @media(max-width:820px){
   .chk{width:24px;height:24px;border-radius:7px}
@@ -1335,7 +1341,7 @@ function failMsg(e){
   if(m.includes('OWNER_LOCKED')){toast('Only the person who made this task, or the Godol, can change its owner.');refresh();return true}
   if(m.includes('EMAIL_LOCKED')){toast('That email is verified, so it can\'t be changed here.');refresh();return true}
   const NEW_ERR={GODOL_ONLY:'Only the Godol can approve or decline a proposal.',VOTE_CLOSED:'Voting on that has closed.',BAD_OPTIONS:'A vote needs 2 to 8 different choices.',BAD_CHOICE:'That vote changed. Take another look.',NO_VOTE:'That vote was deleted.',BAD_DATE:'Pick a date for the event.',BAD_URL:'Links need to start with https://',NO_EVENT:'That event was deleted.',EMPTY:'Fill in the name or question first.'};
-  const nk=Object.keys(NEW_ERR).find(k=>m.includes(k));if(nk){toast(NEW_ERR[nk]);refresh();return true}
+  const nk=Object.keys(NEW_ERR).find(k=>m.includes(k));if(nk){toast(NEW_ERR[nk],false,'err');refresh();return true}
   if(m.includes('LOCKED')){signOut('Too many tries. Wait 10 minutes, then try again.');return true}
   if(m.includes('NOT_YOURS')){toast('You can only change your own posts.');refresh();return true}
   if(m.includes('NOT_SELF')){toast('You can\'t remove yourself from the board.');refresh();return true}
@@ -1361,16 +1367,16 @@ const db={
 };
 
 // sign-in
-function gate(msg){$('#gate').hidden=false;$('#sForm').hidden=true;$('#fgForm').hidden=true;$('#gForm').hidden=false;$('#gName').value=auth.name||'';$('#gPin').value='';$('#gErr').textContent=msg;$('#gErr').hidden=!msg;setTimeout(()=>(auth.name?$('#gPin'):$('#gName')).focus(),50)}
+function gate(msg){if(msg)hap('err');$('#gate').hidden=false;$('#sForm').hidden=true;$('#fgForm').hidden=true;$('#gForm').hidden=false;$('#gName').value=auth.name||'';$('#gPin').value='';$('#gErr').textContent=msg;$('#gErr').hidden=!msg;setTimeout(()=>(auth.name?$('#gPin'):$('#gName')).focus(),50)}
 let sSent=false;
 function setupStep(sent,lead){sSent=sent;$('#sStep2').hidden=!sent;$('#sResend').hidden=!sent;['#sName','#sEmail','#sCode','#sPin','#sPin2'].forEach(s=>$(s).readOnly=sent);$('#sBtn').textContent=sent?'Finish and sign in':'Email me a code';if(lead)$('#sLead').textContent=lead;if(!sent)$('#sVCode').value=''}
-function setupView(msg){$('#gForm').hidden=true;$('#fgForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>(sSent?$('#sVCode'):$('#sName')).focus(),50)}
+function setupView(msg){if(msg)hap('err');$('#gForm').hidden=true;$('#fgForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>(sSent?$('#sVCode'):$('#sName')).focus(),50)}
 $('#toSetup').addEventListener('click',()=>{setupStep(false);setupView('')});
 $('#toSignIn').addEventListener('click',()=>{setupStep(false);gate('')});
 // forgot your PIN
 let fgSent=false;
 const FG_ERR={NOT_ON_BOARD:'That name isn\'t on the board. Check the spelling, or ask Avi.',NO_EMAIL:'The board doesn\'t have an email for you yet. Ask Avi to add it on the Board page, or to reset your PIN.',NOT_VERIFIED:'Your email isn\'t verified yet, so a code can\'t be sent. Ask Avi to reset your PIN, then verify your email from the Board page.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',BAD_RESET_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.'};
-function fgView(sent,msg,lead){$('#gForm').hidden=true;$('#sForm').hidden=true;$('#fgForm').hidden=false;fgSent=sent;
+function fgView(sent,msg,lead){if(msg)hap('err');$('#gForm').hidden=true;$('#sForm').hidden=true;$('#fgForm').hidden=false;fgSent=sent;
   $('#fgStep2').hidden=!sent;$('#fgName').readOnly=sent;$('#fgResend').hidden=!sent;$('#fgBtn').textContent=sent?'Set new PIN and sign in':'Email me a code';
   if(lead)$('#fgLead').textContent=lead;$('#fgErr').textContent=msg||'';$('#fgErr').hidden=!msg;setTimeout(()=>(sent?$('#fgCode'):$('#fgName')).focus(),50)}
 const fgFail=(err,sent)=>{const m=String(err&&err.message||err);const k=Object.keys(FG_ERR).find(k=>m.includes(k));fgView(sent,k?FG_ERR[k]:'That didn\'t work just now. Try again in a moment.')};
@@ -1392,7 +1398,7 @@ $('#fgForm').addEventListener('submit',async e=>{e.preventDefault();if(!fgSent){
   finally{$('#fgBtn').disabled=false;if(fgSent)$('#fgBtn').textContent='Set new PIN and sign in'}});
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#gName').value.trim(),p=$('#gPin').value.trim();if(!n||!p)return;
   auth={name:n,pin:p};ls('siwi-name',n);ls('siwi-pin',p);$('#gErr').hidden=true;$('#gBtn').textContent='Signing in…';$('#gBtn').disabled=true;
-  refresh().finally(()=>{$('#gBtn').textContent='Sign in';$('#gBtn').disabled=false})});
+  refresh().finally(()=>{if($('#gate').hidden)hap('ok');$('#gBtn').textContent='Sign in';$('#gBtn').disabled=false})});
 const SETUP_ERR={BAD_EMAIL:'That email doesn\'t look right. Check it and try again.',NEED_EMAIL:'Type your email so we can send you a code.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.',BAD_CODE:'That board code didn\'t work. Check it with Avi.',NOT_ON_BOARD:'That name isn\'t on the board yet. Ask Avi to add you, using the same spelling.',ALREADY_SET:'You already have a PIN. Sign in with it, or ask Avi to reset it.',NO_PASSCODE_SET:'The board code hasn\'t been set up yet. Ask Avi.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',BAD_SETUP_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.'};
 const setupFail=err=>{const m=String(err&&err.message||err);const k=Object.keys(SETUP_ERR).find(k=>m.includes(k));if(k==='CODE_EXPIRED'||k==='ALREADY_SET')setupStep(false);setupView(k?SETUP_ERR[k]:'That didn\'t work just now. Try again in a moment.')};
 async function setupSend(){
@@ -1435,42 +1441,66 @@ function put(el,html){
   delete pending[el.id];el.innerHTML=html;
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{for(const id in pending){const el=document.getElementById(id);if(el)put(el,pending[id])}},0));
-// Haptics: a light tap on phones. Android uses the Vibration API. iPhone Safari has no
-// Vibration API, so we tap a hidden iOS switch, which iOS 18+ answers with a system tap.
+// Haptics, the same way Agent Hub does them. Android vibrates. iPhones have no vibration for
+// websites, but tick when a switch is flipped: up to iOS 26.4 a script may flip it, from 26.5 only
+// a real tap does, so buttons that never scroll get an invisible switch on top (addTick).
 const HAP_ON=()=>ls('siwi-haptics')!=='off';
 const hapTouch=matchMedia('(pointer:coarse)');
-let hapLbl=null,hapLast=0;
-function hapIOS(){
-  if(!hapLbl){
-    const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapSw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');
-    hapLbl=document.createElement('label');hapLbl.htmlFor='hapSw';hapLbl.className='hapsw';hapLbl.setAttribute('aria-hidden','true');hapLbl.appendChild(i);
-    const stop=e=>e.stopPropagation();hapLbl.addEventListener('click',stop);i.addEventListener('click',stop);
-    document.body.appendChild(hapLbl);
-  }
-  const f=document.activeElement;
-  try{hapLbl.click()}catch(e){}
-  if(f&&f!==document.activeElement&&f.focus)try{f.focus({preventScroll:true})}catch(e){}
-}
+const TICK=!navigator.vibrate&&navigator.maxTouchPoints>0&&'switch' in HTMLInputElement.prototype;
+// The kinds Apple uses: select (moving between things), light (a tap), medium (a window opens), then ok, warn and err.
+const FEEL={select:[8],light:[10],medium:[18],ok:[12,80,24],warn:[22,110,14],err:[16,60,16,60,26]};
+const HAP_RANK={select:1,light:1,medium:2,ok:3,warn:3,err:3};
+let hapAt=0,hapRank=0;
 function hap(kind,force){
   if(!force&&(!hapTouch.matches||!HAP_ON()))return;
-  const now=Date.now();if(kind!=='err'&&now-hapLast<60)return;hapLast=now;
-  if(navigator.vibrate){try{navigator.vibrate(kind==='err'?[25,60,25]:kind==='ok'?[12,50,12]:8)}catch(e){}return}
-  hapIOS();
+  const f=FEEL[kind],now=Date.now(),same=now-hapAt<60; // one press can ask twice: the stronger kind wins
+  if(same&&HAP_RANK[kind]<=hapRank)return;
+  hapAt=now;hapRank=HAP_RANK[kind];
+  if(navigator.vibrate){try{navigator.vibrate(f)}catch(e){}return}
+  // An iPhone's ticks are all alike, so kinds differ by how many. The press itself was the first one.
+  if(TICK)for(let n=same?2:0;n<f.length;n+=2)setTimeout(hapFlip,n*55);
 }
-function hapShow(){const on=HAP_ON();$('#hapLbl').textContent=on?'Haptics on':'Haptics off';$('#hapToggle').setAttribute('aria-pressed',on?'true':'false')}
+function hapFlip(){
+  const l=document.createElement('label'),i=document.createElement('input');
+  i.type='checkbox';i.setAttribute('switch','');l.className='hapsw';l.style.display='none';l.setAttribute('aria-hidden','true');
+  l.appendChild(i);document.body.appendChild(l);l.click();l.remove();
+}
+function addTick(b,later){
+  if(!TICK||!b||b.parentNode.className==='hx')return;
+  const w=document.createElement('span'),i=document.createElement('input');
+  w.className='hx';i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;i.setAttribute('aria-hidden','true');
+  b.parentNode.insertBefore(w,b);w.appendChild(b);w.appendChild(i);
+  i.addEventListener('change',e=>e.stopPropagation()); // not a choice, only a tick
+  let from=null,moved=false;
+  i.addEventListener('touchstart',e=>{from=e.touches[0];moved=false},{passive:true});
+  i.addEventListener('touchmove',e=>{const t=e.touches[0];if(from&&Math.abs(t.clientX-from.clientX)+Math.abs(t.clientY-from.clientY)>8)moved=true},{passive:true});
+  const press=()=>{hapAt=Date.now();hapRank=1;b.click()};
+  i.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(moved){moved=false;e.preventDefault();return} // that was a scroll, not a tap
+    if(later)setTimeout(press,0);else press(); // later: the press closes the window the switch is in, so let it flip first
+  });
+}
+// Only on things that stay put. A switch follows a dragging finger, so one inside a list takes a scroll for a tap.
+$$('#tabbar a,#tabbar button,#topSearch,#topOut,#toastBtn').forEach(b=>addTick(b));
+$$('#dMore a,#dMore .mi,dialog .foot .btn.pri,#gBtn,#sBtn,#fgBtn').forEach(b=>addTick(b,true));
+function hapShow(){const on=HAP_ON();document.documentElement.classList.toggle('nohap',!on);$('#hapLbl').textContent=on?'Haptics on':'Haptics off';$('#hapToggle').setAttribute('aria-pressed',on?'true':'false')}
 $('#hapToggle').addEventListener('click',()=>{const on=!HAP_ON();ls('siwi-haptics',on?null:'off');hapShow();if(on)hap('ok',true)});
 hapShow();
+const HAP_SEL='a[data-v],[data-go],[data-day],input[type="checkbox"],input[type="radio"],#pStages button,#bFilter button,#rChips button,#eMode button,#rMine button,[data-act^="cal"],[data-act="prev"],[data-act="next"]';
 document.addEventListener('click',e=>{
-  const b=e.target.closest&&e.target.closest('button,a[href],summary,[role="button"],input[type="checkbox"],input[type="radio"]');
-  if(!b||b.disabled||b.closest('.hapsw'))return;
-  if(b.id==='hapToggle')return;
-  hap('tap');
+  const b=e.target.closest&&e.target.closest('button,a[href],summary,[role="button"],[data-day],input[type="checkbox"],input[type="radio"]');
+  if(!b||b.disabled||b.id==='hapToggle'||b.closest('.hapsw')||b.matches('.hx>input'))return;
+  hap(b.matches(HAP_SEL)?'select':'light');
 },true);
+document.addEventListener('change',e=>{if(e.target.matches('select'))hap('select')},true);
+// Which messages say that something went wrong.
+const hapBad=m=>!/^(got it|link copied)/i.test(m)&&/\b(can't|couldn't|could not|doesn't|didn't|isn't|hasn't|only|already|first|still loading|enter an|pick a|add \d|try again|too many|wait a)\b/i.test(m);
 function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
 function showToast(){const t=$('#toast');t.hidden=false;if(t.showPopover){try{t.hidePopover()}catch(_){}try{t.showPopover()}catch(_){}}}
 function hideToast(){const t=$('#toast');if(t.hidePopover){try{t.hidePopover()}catch(_){}}t.hidden=true}
-function toast(msg,withUndo){
-  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;showToast();hap(/\b(can't|couldn't|doesn't|isn't|only|first|still loading|enter an|pick a|add \d|try again|too many)\b/i.test(msg)?'err':'ok');
+function toast(msg,withUndo,feel){
+  $('#toastMsg').textContent=msg;$('#toastBtn').hidden=!withUndo;showToast();hap(feel||(hapBad(msg)?'err':'ok'));
   clearTimeout(toastT);toastT=setTimeout(()=>{hideToast();undo=null},6000);
 }
 const skel=n=>Array.from({length:n},()=>'<li><div class="body"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px"></div></div></li>').join('');
@@ -2375,7 +2405,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-act=signout]'))
 $('#tbMore').addEventListener('click',()=>openDlg($('#dMore')));
 
 // dialogs
-function openDlg(d){if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
+function openDlg(d){hap('medium');if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
 function closeDlg(d){if(d.close&&d.open)d.close();else d.removeAttribute('open')}
 $$('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>closeDlg(b.closest('dialog'))));
 $('#feedCopy').addEventListener('click',()=>{if(FEED)copyText(FEED).then(ok=>toast(ok?'Link copied. Share it only with the board.':'Could not copy the link.'))});
@@ -2442,7 +2472,7 @@ $('#fCi').addEventListener('submit',async e=>{e.preventDefault();
 function removeItem(c,item){
   if(c==='members'&&nkey(item.name)===nkey(me)){toast('You can\'t remove yourself from the board.');return}
   const data=Object.assign({},item);delete data.id;undo={c,id:item.id,data};
-  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':c==='budget'?'Entry deleted.':c==='goals'?'Goal deleted.':c==='requests'?'Idea deleted.':c==='votes'?'Vote deleted.':c==='proposals'?'Proposal deleted.':c==='resources'?'Link deleted.':'Item deleted.',true);db.del(c,item.id);
+  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':c==='budget'?'Entry deleted.':c==='goals'?'Goal deleted.':c==='requests'?'Idea deleted.':c==='votes'?'Vote deleted.':c==='proposals'?'Proposal deleted.':c==='resources'?'Link deleted.':'Item deleted.',true,'warn');db.del(c,item.id);
 }
 $('#main').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -2498,7 +2528,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='51';
+const BUILD='52';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
