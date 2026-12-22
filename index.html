@@ -598,7 +598,6 @@ dialog.more h2{font-size:22px}
 /* buttons */
 .btn{border-radius:999px;background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.32);color:#fff;box-shadow:none;transition:background-color .25s,border-color .25s,color .25s,transform .25s}
 .btn:hover{background:rgb(255 255 255/.18);border-color:rgb(255 255 255/.55)}
-.btn:active{transform:scale(.97)}
 .btn.pri{background:var(--cream);border-color:var(--cream);color:var(--dark)}
 .btn.pri:hover{background:#fff;border-color:#fff;filter:none;box-shadow:0 0 24px rgb(255 255 255/.3)}
 .hero .btn{background:var(--chrome);color:var(--dark);border-color:rgb(255 255 255/.75);box-shadow:inset 0 1px 0 rgb(255 255 255/.9),inset 0 -1px 0 rgb(20 50 34/.18),0 10px 30px -12px rgb(8 32 21/.6)}
@@ -668,7 +667,6 @@ dialog.sheet .grab{display:grid;place-items:center;position:sticky;top:0;z-index
 dialog.sheet .grab::before{content:"";width:36px;height:5px;border-radius:3px;background:rgb(255 255 255/.42)}
 dialog.sheet form{padding:4px 20px 18px}
 dialog.sheet.more h2{padding-top:2px}
-dialog.sheet .hx:active>a,dialog.sheet .hx:active>.mi,dialog.sheet a[data-v]:active,dialog.sheet .mi:active{background:rgb(255 255 255/.1)}
 #scrim{position:fixed;inset:0;z-index:89;background:rgb(4 20 13/.6);opacity:0;pointer-events:none;transition:opacity var(--dur,.5s) cubic-bezier(.32,.72,0,1)}
 #scrim.on{opacity:1}
 @media(prefers-reduced-motion:reduce){dialog.sheet,#scrim{transition:none!important}}
@@ -736,6 +734,36 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
 /* MyBBYO copy row (and other .r2 rows): keep the button at its full width so its label isn't clipped; wrap on narrow screens */
 .r2>.btn{flex:none}
 @media (max-width:520px){.r2{flex-wrap:wrap}.r2>.btn{margin-left:auto}}
+/* Button animations. .down is set by script while a button is pressed: a quick tap on a phone would
+   otherwise show nothing, and the tick switches cover some buttons. `scale` leaves transform free. */
+:root{--spring:cubic-bezier(.34,1.7,.5,1)}
+:is(.btn,.iconbtn,.del,.calbtn,.rchip,.pstage,.linkbtn,.ccount,.chk,.day,.seg button,.toast button,.a2hs button,.sai .refs button){transition:scale .4s var(--spring),background-color .25s,border-color .25s,color .25s,box-shadow .25s,opacity .25s}
+:is(.tabbar a,.tabbar button)>svg{transition:scale .4s var(--spring)}
+:is(.btn,.calbtn,.rchip,.seg button,.toast button,.a2hs button,.sai .refs button).down{scale:.95;transition-duration:.1s;transition-timing-function:ease-out}
+:is(.pstage,.day).down{scale:.97;transition-duration:.1s;transition-timing-function:ease-out}
+:is(.iconbtn,.del,.chk).down{scale:.84;transition-duration:.1s;transition-timing-function:ease-out}
+:is(.btn,.calbtn,.rchip,.pstage).down{filter:brightness(.93)}
+:is(.iconbtn,.del).down{background-color:rgb(255 255 255/.16)}
+:is(.linkbtn,.ccount,.title,.card>header a).down{opacity:.55}
+:is(.tabbar a,.tabbar button).down>svg{scale:.82;transition-duration:.1s;transition-timing-function:ease-out}
+:is(.nav a,.sidesearch,.sgrp button,dialog.more a,dialog.more .mi){transition:background-color .3s}
+:is(.nav a,.sidesearch,.sgrp button,dialog.more a,dialog.more .mi).down{background-color:rgb(255 255 255/.14);transition-duration:0s}
+.tabbar .hop>svg{animation:hop .42s var(--spring)}
+.chk.pop{animation:pop .4s var(--spring)}.chk.pop:checked::after{animation:tickin .28s .05s ease-out backwards}
+li.going{opacity:0;transition:opacity .2s .32s}li.going .title{text-decoration:line-through}
+@keyframes hop{from{scale:.82}45%{scale:1.16}to{scale:1}}
+@keyframes pop{from{scale:.8}45%{scale:1.2}to{scale:1}}
+@keyframes tickin{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+@keyframes shake{25%{rotate:-10deg}75%{rotate:10deg}}
+@media(hover:hover) and (pointer:fine){
+  :is(.btn,.iconbtn,.del,.nav a,.sidesearch) svg{transition:rotate .35s var(--spring),translate .3s var(--spring),scale .3s var(--spring)}
+  .btn:hover svg:has(>[href="#i-plus"]){rotate:90deg}
+  .iconbtn:hover svg:has(>[href="#i-left"]){translate:-2px}.iconbtn:hover svg:has(>[href="#i-right"]){translate:2px}
+  .del:hover svg{animation:shake .3s ease-in-out}
+  .nav a:hover svg{scale:1.12}
+  .chk:hover{border-color:var(--cream)}
+}
+@media(prefers-reduced-motion:reduce){:is(.btn,.iconbtn,.del,.calbtn,.rchip,.pstage,.day,.chk,.tabbar a,.tabbar button,.seg button,.toast button,.a2hs button,.sai .refs button,.nav a),:is(.btn,.iconbtn,.del,.nav a,.tabbar a,.tabbar button)>svg,.chk::after{transition:none!important;animation:none!important;scale:none!important;rotate:none!important;translate:none!important}}
 </style>
 </head>
 <body>
@@ -1515,6 +1543,24 @@ document.addEventListener('click',e=>{
   hap(b.matches(HAP_SEL)?'select':'light');
 },true);
 document.addEventListener('change',e=>{if(e.target.matches('select'))hap('select')},true);
+const ticking=new Map();
+/* press animations: go down at once, stay down long enough to be seen, let go when the finger scrolls away */
+{const PRESS='button,a[href],summary,[data-day],.chk';let b=null,at=0,x=0,y=0;
+const up=()=>{if(!b)return;const e=b;b=null;setTimeout(()=>{if(e!==b)e.classList.remove('down')},Math.max(0,110-(performance.now()-at)))};
+document.addEventListener('pointerdown',e=>{
+  up();if(e.button||!e.target.closest)return;
+  const h=e.target.closest('.hx'),t=h?h.firstElementChild:e.target.closest(PRESS);
+  if(!t||t.disabled)return;b=t;at=performance.now();x=e.clientX;y=e.clientY;t.classList.add('down');
+},{capture:true,passive:true});
+document.addEventListener('pointermove',e=>{if(b&&Math.hypot(e.clientX-x,e.clientY-y)>10)up()},{capture:true,passive:true});
+for(const n of ['pointerup','pointercancel'])document.addEventListener(n,up,{capture:true,passive:true});
+const play=(e,c)=>{if(!e)return;e.classList.remove(c);void e.offsetWidth;e.classList.add(c);setTimeout(()=>e.classList.remove(c),450)};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#tabbar a,#tabbar button');if(t)play(t,'hop')},true);
+document.addEventListener('change',e=>{
+  const c=e.target;if(!c.matches('.chk'))return;
+  const li=c.closest('[data-id]'),box=li&&li.parentElement.closest('[id]'),id=li&&li.dataset.id; // ticking redraws the list, so find the new box
+  setTimeout(()=>play(c.isConnected?c:box&&box.isConnected?box.querySelector('[data-id="'+CSS.escape(id)+'"] .chk'):null,'pop'),0);
+},true);}
 // Which messages say that something went wrong.
 const hapBad=m=>!/^(got it|link copied)/i.test(m)&&/\b(can't|couldn't|could not|doesn't|didn't|isn't|hasn't|only|already|first|still loading|enter an|pick a|add \d|try again|too many|wait a)\b/i.test(m);
 function note(t){const n=$('#note');n.textContent=t;n.hidden=!t}
@@ -2600,7 +2646,12 @@ $('#main').addEventListener('click',e=>{
   if(a==='bedit'){budgetDialog(item);return}
   if(a==='pcontact'){const st=stageOf(item);undo={c,id,data:Object.assign({},item)};delete undo.data.id;db.update('prospects',id,{last:TODAY,status:st==='new'?'contacted':st});toast('Logged. '+String(item.name).split(' ')[0]+' was reached out to today.',true);return}
   if(a==='pcame'){const st=stageOf(item);undo={c,id,data:Object.assign({},item)};delete undo.data.id;db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.',true);return}
-  if(a==='toggle'){db.update('tasks',id,{status:b.checked?'done':'todo'});if(b.checked)toast('Nice. Task marked done.');return}
+  if(a==='toggle'){ // show the tick for a moment before the row leaves; a second tap in that time takes it back
+    const li=b.closest('li');
+    if(ticking.has(id)){clearTimeout(ticking.get(id));ticking.delete(id);li.classList.remove('going');if(!b.checked)return}
+    if(!b.checked){db.update('tasks',id,{status:'todo'});return}
+    li.classList.add('going');
+    ticking.set(id,setTimeout(()=>{ticking.delete(id);db.update('tasks',id,{status:'done'});toast('Nice. Task marked done.')},520));return}
   if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
   if(a==='planners'){planFor=id;$('#plTitle').textContent='Planners for '+(item.name||'this event');$('#plList').innerHTML=planBoxes(plans(item));openDlg($('#dPlan'));return}
   if(a==='del')removeItem(c,item);
@@ -2630,7 +2681,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='54';
+const BUILD='55';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
