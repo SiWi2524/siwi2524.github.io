@@ -750,7 +750,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
 :is(.nav a,.sidesearch,.sgrp button,dialog.more a,dialog.more .mi).down{background-color:rgb(255 255 255/.14);transition-duration:0s}
 .tabbar .hop>svg{animation:hop .42s var(--spring)}
 .chk.pop{animation:pop .4s var(--spring)}.chk.pop:checked::after{animation:tickin .28s .05s ease-out backwards}
-li.going{opacity:0;transition:opacity .2s .32s}li.going .title{text-decoration:line-through}
+.going .title{text-decoration:line-through;opacity:.7;transition:opacity .3s}
 @keyframes hop{from{scale:.82}45%{scale:1.16}to{scale:1}}
 @keyframes pop{from{scale:.8}45%{scale:1.2}to{scale:1}}
 @keyframes tickin{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
@@ -1399,7 +1399,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/[\w.-]+\/api\/feed\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render();bbyoSync()}
+  try{const d=await call('getAll',auth);if(busy||ticking.size)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;FEED=/^https:\/\/[\w.-]+\/api\/feed\?feed=\w{32,}$/.test(d.feed||'')?String(d.feed):'';$('#calFeedBtn').hidden=!FEED;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render();bbyoSync()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1543,7 +1543,25 @@ document.addEventListener('click',e=>{
   hap(b.matches(HAP_SEL)?'select':'light');
 },true);
 document.addEventListener('change',e=>{if(e.target.matches('select'))hap('select')},true);
+// A finished row keeps its tick for a moment, then fades while the rows below slide up into its place.
 const ticking=new Map();
+function leaveRow(li,id,done){
+  let a=null,timer=setTimeout(()=>{
+    if(ticking.get(id)!==me)return;
+    if(!li.isConnected||!li.animate||matchMedia('(prefers-reduced-motion:reduce)').matches){finish();return}
+    const c=getComputedStyle(li);li.style.overflow='hidden';li.style.minHeight='0';li.style.boxSizing='border-box';
+    a=li.animate([{height:li.offsetHeight+'px',paddingTop:c.paddingTop,paddingBottom:c.paddingBottom,opacity:1},{opacity:0,offset:.55},{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:0}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    a.onfinish=finish;timer=setTimeout(finish,600);
+  },750);
+  const me={ready:false,done,stop(){clearTimeout(timer);ticking.delete(id);settle();if(a){a.onfinish=null;a.cancel()}li.classList.remove('going');li.style.overflow=li.style.minHeight=li.style.boxSizing=''}};
+  function finish(){clearTimeout(timer);me.ready=true;settle()}
+  ticking.set(id,me);
+  li.classList.add('going');
+}
+// Saving redraws the list, so rows ticked in a quick run are saved together once the last has left.
+function settle(now){const L=[...ticking.values()];if(!L.length||!now&&L.some(t=>!t.ready))return;ticking.clear();L.forEach(t=>t.done())}
+// Leaving the app or the page in that moment must not lose the tick.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)settle(true)});addEventListener('pagehide',()=>settle(true));
 /* press animations: go down at once, stay down long enough to be seen, let go when the finger scrolls away */
 {const PRESS='button,a[href],summary,[data-day],.chk';let b=null,at=0,x=0,y=0;
 const up=()=>{if(!b)return;const e=b;b=null;setTimeout(()=>{if(e!==b)e.classList.remove('down')},Math.max(0,110-(performance.now()-at)))};
@@ -2648,10 +2666,9 @@ $('#main').addEventListener('click',e=>{
   if(a==='pcame'){const st=stageOf(item);undo={c,id,data:Object.assign({},item)};delete undo.data.id;db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.',true);return}
   if(a==='toggle'){ // show the tick for a moment before the row leaves; a second tap in that time takes it back
     const li=b.closest('li');
-    if(ticking.has(id)){clearTimeout(ticking.get(id));ticking.delete(id);li.classList.remove('going');if(!b.checked)return}
+    if(ticking.has(id)){ticking.get(id).stop();if(!b.checked)return}
     if(!b.checked){db.update('tasks',id,{status:'todo'});return}
-    li.classList.add('going');
-    ticking.set(id,setTimeout(()=>{ticking.delete(id);db.update('tasks',id,{status:'done'});toast('Nice. Task marked done.')},520));return}
+    leaveRow(li,id,()=>{db.update('tasks',id,{status:'done'});toast('Nice. Task marked done.')});return}
   if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
   if(a==='planners'){planFor=id;$('#plTitle').textContent='Planners for '+(item.name||'this event');$('#plList').innerHTML=planBoxes(plans(item));openDlg($('#dPlan'));return}
   if(a==='del')removeItem(c,item);
@@ -2681,7 +2698,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='55';
+const BUILD='56';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
