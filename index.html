@@ -319,7 +319,7 @@ dialog h2{font-size:18px;font-weight:700}
 dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){dialog .row2{grid-template-columns:1fr}}
 dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
-#dTask{max-height:calc(100dvh - 24px);overflow:auto}
+#dTask:not(.sheet){max-height:calc(100dvh - 24px);overflow:auto}
 .hint{font-size:12.5px;color:var(--mut);line-height:1.4}
 .ccount{display:inline-block;margin-top:4px;border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--acc);cursor:pointer}
 .cmlist{list-style:none;display:grid;gap:8px;margin:0;padding:0}
@@ -652,7 +652,26 @@ dialog{background:linear-gradient(160deg,#235a42,#173f2d);border:1px solid rgb(2
 dialog::backdrop{background:rgb(6 30 19/.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog.more{border-radius:20px 20px 0 0;border-bottom:0}
 dialog.more .grab{background:rgb(255 255 255/.45)}
-dialog.more{overscroll-behavior:contain}dialog.more::backdrop{opacity:var(--bk,1)}
+/* sheets: on phones every window slides up from the bottom and can be pulled down */
+.grab{display:none}
+dialog.sheet{--ease:cubic-bezier(.32,.72,0,1);position:fixed;inset:auto 0 var(--kb,0px);margin:0 auto;width:100%;max-width:640px;max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) - 14px);overflow-y:auto;overscroll-behavior:contain;z-index:90;outline:0;
+  border-width:1px 0 0;border-radius:22px 22px 0 0;padding:0 0 env(safe-area-inset-bottom);box-shadow:inset 0 1px 0 rgb(255 255 255/.12),0 120px 0 #173f2d;
+  transform:translateY(calc(100% + 2px));pointer-events:none;transition:transform var(--dur,.5s) var(--ease),bottom .3s var(--ease)}
+dialog.sheet.leaving{display:block}
+dialog.sheet[open]{transform:none;pointer-events:auto}
+@starting-style{dialog.sheet[open]{transform:translateY(calc(100% + 2px))}}
+dialog.sheet::backdrop{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.sheet.more{max-width:520px;max-height:min(85dvh,calc(100dvh - env(safe-area-inset-top) - 14px));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+dialog.sheet.search{height:100dvh}
+dialog.search .sbox svg{position:static;transform:none;flex:none}
+dialog.sheet .grab{display:grid;place-items:center;position:sticky;top:0;z-index:3;width:auto;height:22px;margin:0;border-radius:0;background:linear-gradient(#235a42 60%,rgb(35 90 66/0))}
+dialog.sheet .grab::before{content:"";width:36px;height:5px;border-radius:3px;background:rgb(255 255 255/.42)}
+dialog.sheet form{padding:4px 20px 18px}
+dialog.sheet.more h2{padding-top:2px}
+dialog.sheet .hx:active>a,dialog.sheet .hx:active>.mi,dialog.sheet a[data-v]:active,dialog.sheet .mi:active{background:rgb(255 255 255/.1)}
+#scrim{position:fixed;inset:0;z-index:89;background:rgb(4 20 13/.6);opacity:0;pointer-events:none;transition:opacity var(--dur,.5s) cubic-bezier(.32,.72,0,1)}
+#scrim.on{opacity:1}
+@media(prefers-reduced-motion:reduce){dialog.sheet,#scrim{transition:none!important}}
 dialog.more .count{background:var(--cream);color:var(--dark)}
 .cmlist li,.sai{background:rgb(8 32 21/.3)}
 .toast{background:#0f2419;border:1px solid rgb(255 255 255/.2)}
@@ -1036,7 +1055,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   <button type="button" id="tbMore" aria-haspopup="dialog"><svg width="22" height="22"><use href="#i-more"/></svg>More<span class="dot" id="tbMoreDot" hidden></span></button>
 </nav>
 <dialog id="dMore" class="more" aria-label="More pages">
-  <div class="grab"></div>
+  <div class="grab" aria-hidden="true"></div>
   <h2>More</h2>
   <nav id="moreNav">
     <a href="#board" data-v="board"><svg width="20" height="20"><use href="#i-users"/></svg>Board</a>
@@ -1051,6 +1070,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
   <button type="button" class="mi" data-act="signout"><svg width="20" height="20"><use href="#i-out"/></svg>Sign out</button>
 </dialog>
 
+<div id="scrim" aria-hidden="true"></div>
 <!-- dialogs -->
 <dialog id="dTask"><form id="fTask" method="dialog">
   <h2 id="dTaskH">New task</h2>
@@ -1960,7 +1980,7 @@ function prospectDialog(p){
   $('#dProH').textContent=p?'Edit prospect':'Add prospect';$('#pSave').textContent=p?'Save changes':'Add prospect';
   $('#pName').value=p?p.name:'';$('#pGrade').value=p&&p.grade||'';$('#pSchool').value=p&&p.school||'';$('#pContact').value=p&&p.contact||'';$('#pNotes').value=p&&p.notes||'';$('#pEvents').value=String(p?(+p.events||0):0);
   $('#pOwner').innerHTML=ownerOpts(p?p.owner:me,'No one yet');$('#pStatus').innerHTML=stageOpts(p?stageOf(p):'new');$('#pDel').hidden=!p;
-  openDlg($('#dProspect'));setTimeout(()=>$('#pName').focus(),30);
+  openDlg($('#dProspect'));aim('#pName');
 }
 $('#fPro').addEventListener('submit',e=>{e.preventDefault();const n=$('#pName').value.trim();if(!n)return;
   const f={name:n,grade:$('#pGrade').value,school:$('#pSchool').value.trim(),contact:$('#pContact').value.trim(),owner:$('#pOwner').value,status:$('#pStatus').value,notes:$('#pNotes').value.trim(),events:String(Math.max(0,Math.min(99,Math.round(+$('#pEvents').value||0))))};
@@ -2016,7 +2036,7 @@ function budgetDialog(b){
   $('#bEvent').innerHTML='<option value="">No event</option>'+evs.map(e=>'<option value="'+esc(e.id)+'"'+(b&&b.event===e.id?' selected':'')+'>'+esc(e.name)+(okDate(e.date)?' ('+esc(fmt(e.date,{month:'short',day:'numeric'}))+')':'')+'</option>').join('');
   $('#bWho').innerHTML=ownerOpts(b?b.who:'','No one');$('#bStatus').value=b&&b.status==='pending'?'pending':'paid';
   $('#bWhoL').textContent=$('#bKind').value==='in'?'Who collected it':'Who paid';$('#bDel').hidden=!b;
-  openDlg($('#dBudget'));setTimeout(()=>$('#bAmt').focus(),30);
+  openDlg($('#dBudget'));aim('#bAmt');
 }
 $('#bKind').addEventListener('change',()=>{$('#bWhoL').textContent=$('#bKind').value==='in'?'Who collected it':'Who paid'});
 $('#fBud').addEventListener('submit',e=>{e.preventDefault();
@@ -2276,7 +2296,7 @@ let resEditing=null;
 function resDialog(r){
   resEditing=r?r.id:null;$('#dResH').textContent=r?'Edit link':'Add link';$('#rsSave').textContent=r?'Save changes':'Add link';
   $('#rsTitle').value=r?r.title||'':'';$('#rsUrl').value=r?r.url||'':'';$('#rsCat').value=r&&RES_KINDS.includes(r.category)?r.category:'BBYO forms';$('#rsNote').value=r?r.note||'':'';$('#rsDel').hidden=!r;
-  openDlg($('#dRes'));setTimeout(()=>$('#rsTitle').focus(),30);
+  openDlg($('#dRes'));aim('#rsTitle');
 }
 function renderResources(){
   const R=S.resources;
@@ -2347,7 +2367,7 @@ function sRender(){
   const G=q?sFind(q):[];sList=[];
   put($('#sRes'),!q?'':G.length?G.map(g=>'<div class="sgrp"><h4>'+esc(g.label)+'</h4>'+g.hits.map(h=>{sList.push(h);return '<button type="button" data-si="'+(sList.length-1)+'"><b>'+esc(h.t)+'</b>'+(h.sub?'<small>'+esc(h.sub)+'</small>':'')+'</button>'}).join('')+(g.more>0?'<small class="snone">'+g.more+' more</small>':'')+'</div>').join(''):'<p class="snone">Nothing matches that yet. Press Enter to ask AI.</p>');
 }
-function openSearch(){if(!me)return;$('#sQ').value='';$('#sAi').hidden=true;sSeq++;sRender();openDlg($('#dSearch'));setTimeout(()=>$('#sQ').focus(),30)}
+function openSearch(){if(!me)return;$('#sQ').value='';$('#sAi').hidden=true;sSeq++;sRender();openDlg($('#dSearch'));aim('#sQ')}
 function sRef(r){
   const i=String(r).indexOf(':');if(i<1)return null;
   const col=SCOL[r.slice(0,i)]||r.slice(0,i),id=r.slice(i+1),d=SDEF.find(x=>x[0]===col);if(!d)return null;
@@ -2406,28 +2426,92 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-act=signout]'))
 $('#tbMore').addEventListener('click',()=>openDlg($('#dMore')));
 
 // dialogs
-function openDlg(d){hap('medium');if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
-function closeDlg(d){if(d.close&&d.open)d.close();else d.removeAttribute('open')}
-/* a sheet with a bar at the top follows the finger down and closes when pulled far enough or flicked */
-function swipeDown(d){
-  let s=null,on=false,dy=0,pts=[];
-  const put=(y,ms)=>{const slow=ms&&!matchMedia('(prefers-reduced-motion:reduce)').matches;d.style.transition=slow?`transform ${ms}ms cubic-bezier(.2,.8,.3,1)`:'none';d.style.transform=y?`translateY(${y}px)`:'';d.style.setProperty('--bk',Math.max(0,1-y/d.offsetHeight));return slow?ms:0};
-  const end=ok=>{if(!on){s=null;return}on=false;s=null;const a=pts[0],b=pts[pts.length-1],v=b.t>a.t?(b.y-a.y)/(b.t-a.t):0,h=d.offsetHeight;
-    if(ok&&dy>0&&v>-.1&&(dy>Math.min(120,h*.3)||(v>.5&&dy>24)))setTimeout(()=>closeDlg(d),put(h,200));else put(0,200)};
-  d.addEventListener('touchstart',e=>{if(e.touches.length!==1){end(false);return}const t=e.touches[0];s=d.scrollTop<=0?{x:t.clientX,y:t.clientY}:null;on=false;dy=0},{passive:true});
-  d.addEventListener('touchmove',e=>{if(!s)return;const t=e.touches[0],mx=t.clientX-s.x,my=t.clientY-s.y;
-    if(!on){if(Math.abs(mx)<8&&Math.abs(my)<8)return;if(my<=Math.abs(mx)){s=null;return}on=true;s.y=t.clientY;pts=[]}
-    if(e.cancelable)e.preventDefault();dy=Math.max(0,t.clientY-s.y);pts.push({y:t.clientY,t:e.timeStamp});while(pts.length>2&&e.timeStamp-pts[0].t>100)pts.shift();put(dy,0)},{passive:false});
-  d.addEventListener('touchend',()=>end(true));d.addEventListener('touchcancel',()=>end(false));
-  d.addEventListener('close',()=>{s=null;on=false;put(0,0);d.style.removeProperty('--bk')});
+const scrim=$('#scrim'),phone=matchMedia('(max-width:640px)'),isSheet=d=>d.classList.contains('sheet'),began=new WeakMap();
+const fields=d=>[...d.querySelectorAll('input:not([switch]):not([type=search]),select,textarea')].map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value).join('\u0001');
+const typed=new WeakSet(),unsaved=d=>typed.has(d)&&began.has(d)&&began.get(d)!==fields(d);
+const pace=(d,ms)=>{for(const e of [d,scrim])if(ms)e.style.setProperty('--dur',ms+'ms');else e.style.removeProperty('--dur')};
+const dim=()=>scrim.classList.toggle('on',$$('dialog.sheet').some(d=>d.open));
+function openDlg(d){
+  hap('medium');stay(d);pace(d,0);d.style.transform=d.style.transition='';
+  if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','');
+  if(d.id!=='dMore'&&d.id!=='dSearch')began.set(d,fields(d));
+  if(isSheet(d)){d.scrollTop=0;d.focus({preventScroll:true})} // else the first row starts with a focus ring
+  dim();
 }
-$$('dialog').forEach(d=>{if(!d.querySelector('.grab'))return;swipeDown(d);
-  /* tick switches would block scrolling, so they go away while the sheet is too tall for the screen */
-  const fit=()=>{if(d.open)d.classList.toggle('noticks',d.scrollHeight>d.clientHeight+1)};
-  if(window.ResizeObserver)new ResizeObserver(fit).observe(d);addEventListener('resize',fit)});
+const leaving=new WeakMap();
+function stay(d){const a=leaving.get(d);if(a){leaving.delete(d);a.cancel();d.classList.remove('leaving')}}
+function closeDlg(d,ms){
+  if(isSheet(d)&&d.open){
+    ms=ms||380;pace(d,ms);
+    // The window counts as closed at once; only its picture slides out.
+    if(d.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      stay(d);const from=getComputedStyle(d).transform;d.classList.add('leaving');
+      const a=d.animate([{transform:from},{transform:'translateY(calc(100% + 2px))'}],{duration:ms,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+      leaving.set(d,a);const gone=()=>{if(leaving.get(d)===a)stay(d)};a.onfinish=gone;setTimeout(gone,ms+150);
+    }
+  }
+  if(d.close&&d.open)d.close();else d.removeAttribute('open');
+  dim();
+}
+// Put the cursor in a window's first box. On a phone that raises the keyboard, so only when there is something to fill in.
+function aim(q){setTimeout(()=>{const e=$(q),d=e.closest('dialog');if(d&&isSheet(d)&&e.value)return;e.focus({preventScroll:true})},30)}
+function keepEdits(){hap('warn');toast('You have unsaved changes. Save them or tap Cancel.',null,'warn')}
+/* A sheet follows the finger, can be caught while it moves, and leaves at the speed it was let go. */
+function sheet(d){
+  let s=null,on=false,y=0,base=0,held=false,pts=[],h=1;
+  const band=x=>(1-1/(x*.55/h+1))*h; // the further you pull, the less it gives
+  const end=ok=>{
+    s=null;if(!on)return;on=false;
+    const a=pts[0],b=pts[pts.length-1],v=b&&b.t>a.t?(b.y-a.y)/(b.t-a.t):0,go=ok&&!held&&y>0&&v>-.1&&y+v*250>h*.4;
+    const left=go?h-y:Math.abs(y),fast=Math.max(go?v:-v,.01);
+    d.style.transition=scrim.style.transition='';
+    if(go)closeDlg(d,Math.round(Math.min(420,Math.max(180,2.25*left/fast))));else pace(d,420);
+    d.style.transform=scrim.style.opacity='';
+    if(ok&&held&&y>30)keepEdits();
+  };
+  d.addEventListener('touchstart',e=>{
+    if(!isSheet(d)||!d.open||e.touches.length!==1){end(false);return}
+    const t=e.touches[0];let free=true;
+    if(!e.target.closest('.grab'))for(let n=e.target;n;n=n===d?null:n.parentElement)if(n.scrollTop>0)free=false;
+    s=free?{x:t.clientX,y:t.clientY}:null;on=false;
+  },{passive:true});
+  d.addEventListener('touchmove',e=>{
+    if(!s)return;const t=e.touches[0],mx=t.clientX-s.x,my=t.clientY-s.y;
+    if(!on){
+      if(Math.abs(mx)<8&&Math.abs(my)<8)return;
+      if(Math.abs(my)<=Math.abs(mx)||my<0&&d.scrollHeight>d.clientHeight+1&&!e.target.closest('.grab')){s=null;return}
+      on=true;h=d.offsetHeight;held=unsaved(d);pts=[];s.y=t.clientY;
+      base=new DOMMatrix(getComputedStyle(d).transform).m42; // it may still be moving
+      d.style.transition=scrim.style.transition='none';
+    }
+    if(e.cancelable)e.preventDefault();
+    y=base+t.clientY-s.y;if(y<0)y=-band(-y)*.3;else if(held)y=band(y)*.4;
+    pts.push({y:t.clientY,t:e.timeStamp});while(pts.length>2&&e.timeStamp-pts[0].t>80)pts.shift();
+    d.style.transform=`translateY(${y}px)`;scrim.style.opacity=Math.min(1,1-y/h);
+  },{passive:false});
+  d.addEventListener('touchend',e=>{if(on&&pts.length&&e.timeStamp-pts[pts.length-1].t>80)pts=[{y:0,t:0}];end(true)}); // held still, so no speed
+  d.addEventListener('touchcancel',()=>end(false));
+  d.addEventListener('input',e=>{if(!e.target.matches('[switch]'))typed.add(d)});
+  d.addEventListener('close',()=>{began.delete(d);typed.delete(d);dim()});
+}
+$$('dialog').forEach(d=>{
+  d.tabIndex=-1;if(!d.querySelector('.grab'))d.insertAdjacentHTML('afterbegin','<div class="grab" aria-hidden="true"></div>');sheet(d);
+});
+$('#dDetail').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{const d=$('#dDetail');if(d.open)began.set(d,fields(d))},0)}); // its parts save on their own
+const asSheets=()=>{$$('dialog').forEach(d=>d.classList.toggle('sheet',d.id==='dMore'||phone.matches));dim()};
+asSheets();phone.addEventListener('change',asSheets);
+/* tick switches would block scrolling, so they go away while More is too tall for the screen */
+{const d=$('#dMore'),fit=()=>{if(d.open)d.classList.toggle('noticks',d.scrollHeight>d.clientHeight+1)};
+if(window.ResizeObserver)new ResizeObserver(fit).observe(d);addEventListener('resize',fit)}
+/* keep sheets above the keyboard */
+if(window.visualViewport){const V=visualViewport,fit=()=>{const k=Math.max(0,innerHeight-V.height-V.offsetTop),up=V.scale<1.01&&k>80,R=document.documentElement.style;
+  if(up){R.setProperty('--kb',k+'px');R.setProperty('--vh',V.height+'px');
+    const e=document.activeElement,d=e&&e.closest('dialog.sheet[open]');
+    if(d&&e!==d){const a=e.getBoundingClientRect(),b=d.getBoundingClientRect();if(a.bottom>b.bottom-12)d.scrollTop+=a.bottom-b.bottom+12;else if(a.top<b.top+44)d.scrollTop+=a.top-b.top-44}}else{R.removeProperty('--kb');R.removeProperty('--vh')}};
+  V.addEventListener('resize',fit);V.addEventListener('scroll',fit)}
 $$('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>closeDlg(b.closest('dialog'))));
 $('#feedCopy').addEventListener('click',()=>{if(FEED)copyText(FEED).then(ok=>toast(ok?'Link copied. Share it only with the board.':'Could not copy the link.'))});
-$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg(d)}));
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target!==d)return;const b=d.getBoundingClientRect();if(isSheet(d)&&e.clientY>=b.top)return;if(isSheet(d)&&unsaved(d))keepEdits();else closeDlg(d)}));
 function taskDialog(t){
   editing=t?t.id:null;
   $('#dTaskH').textContent=t?'Edit task':'New task';$('#tSave').textContent=t?'Save changes':'Create task';
@@ -2437,7 +2521,7 @@ function taskDialog(t){
   $('#tPrio').value=t&&(t.priority==='high'||t.priority==='low')?t.priority:'';
   $('#tStatusF').hidden=!t;$('#tStatus').value=t&&t.status||'todo';$('#tDel').hidden=!t;
   $('#tCmF').hidden=!t;$('#tCmText').value='';renderComments();
-  openDlg($('#dTask'));setTimeout(()=>$('#tTitle').focus(),30);
+  openDlg($('#dTask'));aim('#tTitle');
 }
 function renderComments(){
   if(!editing||$('#tCmF').hidden)return;const t=S.tasks.find(x=>x.id===editing),L=tComments(editing);
@@ -2500,8 +2584,8 @@ $('#main').addEventListener('click',e=>{
   if(a==='newMember'){openDlg($('#dMember'));return}
   if(a==='newProspect'){prospectDialog(null);return}
   if(a==='newBudget'){budgetDialog(null);return}
-  if(a==='newVote'){['#vQ','#vOpts','#vClose'].forEach(s=>$(s).value='');openDlg($('#dVote'));setTimeout(()=>$('#vQ').focus(),30);return}
-  if(a==='newProposal'){['#prName','#prDate','#prPitch'].forEach(s=>$(s).value='');const g=godol();$('#prHint').textContent=iAmGodol()?'You\'re the Godol, so you can approve it yourself from the proposals list.':(g?String(g.name).split(' ')[0]+' gets an email and decides. ':'The Godol decides. ')+'Once it\'s approved, it goes on the calendar with you as the planner.';openDlg($('#dProposal'));setTimeout(()=>$('#prName').focus(),30);return}
+  if(a==='newVote'){['#vQ','#vOpts','#vClose'].forEach(s=>$(s).value='');openDlg($('#dVote'));aim('#vQ');return}
+  if(a==='newProposal'){['#prName','#prDate','#prPitch'].forEach(s=>$(s).value='');const g=godol();$('#prHint').textContent=iAmGodol()?'You\'re the Godol, so you can approve it yourself from the proposals list.':(g?String(g.name).split(' ')[0]+' gets an email and decides. ':'The Godol decides. ')+'Once it\'s approved, it goes on the calendar with you as the planner.';openDlg($('#dProposal'));aim('#prName');return}
   if(a==='newRes'){resDialog(null);return}
   if(a==='detail'){openDetail(b.dataset.key);return}
   if(a==='calExport'){exportCal();return}
@@ -2546,7 +2630,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='53';
+const BUILD='54';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
