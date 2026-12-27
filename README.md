@@ -23,7 +23,15 @@ Emails go through Resend.
 | `AI_GATEWAY` | Set to `1` to run AI search through Vercel AI Gateway instead of `GEMINI_KEY` (needs a card on the Vercel account); `AI_GATEWAY_MODEL` picks the model |
 | `CRON_SECRET` | Vercel sends it to `/api/cron`; any long random string |
 | `DAILY_JOB` | `on` turns on the daily emails and Instagram tasks. Leave unset until the old site's daily trigger is off |
+| `TASK_SHEET_URL` | Web app address of the private task sheet's script (optional; set for Production only) |
+| `TASK_SHEET_SECRET` | The secret that script's `setup` prints. Both must be set, or no tasks are copied |
 | `MIGRATE_SECRET` | Only while importing from the Sheet; delete afterwards |
+
+## Task sheet for the phone widget
+
+After a task is added, changed or deleted, and once a day, `lib/tasksheet.js` copies the open tasks
+(title, owner, due date, priority, status; no notes) to a private Google Sheet. The script in that sheet
+is `google/task-sheet.gs`, with its setup steps at the top. The copy is one way. Keep the sheet unshared.
 
 ## Testing
 

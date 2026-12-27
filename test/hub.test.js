@@ -9,6 +9,8 @@ process.env.DAILY_JOB = 'on';
 process.env.MIGRATE_SECRET = 'migrate-secret-for-tests-0123456789abcdef';
 delete process.env.RESEND_API_KEY;
 delete process.env.GEMINI_KEY;
+delete process.env.TASK_SHEET_URL;
+delete process.env.TASK_SHEET_SECRET;
 
 const { API, buildFeed, buildIcs, sendBoardReminders } = await import('../lib/hub.js');
 const D = await import('../lib/db.js');
@@ -363,4 +365,35 @@ test('the daily job is paused unless DAILY_JOB=on', async () => {
     assert.equal(r.body.daily, 'paused');
     assert.match(r.body.result, /^paused/);
   } finally { process.env.DAILY_JOB = 'on'; }
+});
+
+test('task sheet: open tasks are copied after each task change, and a failed copy never blocks the save', async () => {
+  const U = { name: 'Avi Test', pin: '7777' }, real = globalThis.fetch, sent = [];
+  let reply = () => new Response('{"ok":true}');
+  globalThis.fetch = async (url, o) => { sent.push({ url, ...JSON.parse(o.body) }); return reply(); };
+  try {
+    await API.saveItem(U, 'tasks', 'ts0', { title: 'Before setup', status: 'todo' }, false);
+    assert.equal(sent.length, 0);
+    process.env.TASK_SHEET_URL = 'https://script.google.com/macros/s/x/exec';
+    process.env.TASK_SHEET_SECRET = 'sheet-secret';
+    await API.saveItem(U, 'tasks', 'ts1', { title: '=IMPORTXML("x")\nnow', owner: 'Avi Test', due: '2027-01-05', priority: 'high', status: 'todo', notes: 'private note' }, false);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].secret, 'sheet-secret');
+    assert.deepEqual(sent[0].rows[0], ['ts1', 'IMPORTXML("x") now', 'Avi Test', '2027-01-05', 'high', 'todo']);
+    assert.ok(!JSON.stringify(sent[0]).includes('private note'));
+    await API.saveItem(U, 'agenda', 'ts-a', { text: 'Not a task', meeting: '2027-01-19' }, false);
+    assert.equal(sent.length, 1);
+    await API.saveItem(U, 'tasks', 'ts1', { status: 'done' }, true);
+    assert.ok(!sent[1].rows.some(r => r[0] === 'ts1'));
+    await API.deleteItem(U, 'tasks', 'ts0');
+    assert.ok(!sent[2].rows.some(r => r[0] === 'ts0'));
+    reply = () => { throw new Error('offline'); };
+    assert.equal(await API.saveItem(U, 'tasks', 'ts2', { title: 'Still saved', status: 'todo' }, false), 'ts2');
+    assert.equal((await D.rowById(q(), 'tasks', 'ts2')).title, 'Still saved');
+    reply = () => new Response('{"ok":false,"error":"BAD_SECRET"}');
+    assert.equal(await API.deleteItem(U, 'tasks', 'ts2'), true);
+  } finally {
+    globalThis.fetch = real;
+    delete process.env.TASK_SHEET_URL; delete process.env.TASK_SHEET_SECRET;
+  }
 });
