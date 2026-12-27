@@ -24,7 +24,7 @@ Emails go through Resend.
 | `CRON_SECRET` | Vercel sends it to `/api/cron`; any long random string |
 | `DAILY_JOB` | `on` turns on the daily emails and Instagram tasks. Leave unset until the old site's daily trigger is off |
 | `TASK_SHEET_URL` | Web app address of the private task sheet's script (optional; set for Production only) |
-| `TASK_SHEET_SECRET` | The secret that script's `setup` prints. Both must be set, or no tasks are copied |
+| `TASK_SHEET_SECRET` | `SECRET` from that script's Script Properties, made by its `setup`. Both must be set, or no tasks are copied |
 | `MIGRATE_SECRET` | Only while importing from the Sheet; delete afterwards |
 
 ## Task sheet for the phone widget

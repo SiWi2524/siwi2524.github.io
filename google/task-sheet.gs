@@ -1,5 +1,6 @@
 // Runs inside the private "SiWi tasks" Google Sheet (Extensions > Apps Script).
-// 1. Paste this file in, pick setup, and press Run. The log shows the secret for Vercel (TASK_SHEET_SECRET).
+// 1. Paste this file in, pick setup, and press Run. The secret is then in Project Settings > Script Properties,
+//    as SECRET. It goes into Vercel as TASK_SHEET_SECRET.
 // 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
 //    Its address is TASK_SHEET_URL in Vercel. Without the secret, that address does nothing.
 const TAB = 'Tasks', HEAD = ['id', 'title', 'owner', 'due', 'priority', 'status'];
@@ -9,7 +10,7 @@ function setup() {
   if (!props.getProperty('SECRET')) props.setProperty('SECRET', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
   props.setProperty('SHEET_ID', SpreadsheetApp.getActiveSpreadsheet().getId());
   write_([], 0);
-  console.log('TASK_SHEET_SECRET: ' + props.getProperty('SECRET'));
+  console.log('Ready. The secret is in Project Settings > Script Properties.');
 }
 
 function doPost(e) {
