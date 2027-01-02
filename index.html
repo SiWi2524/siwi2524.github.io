@@ -157,7 +157,8 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .sheetnone{padding:18px;color:var(--mut);margin:0}
 
 /* meeting notes */
-textarea.notes{width:100%;min-height:200px;resize:vertical;line-height:1.5}
+textarea.notes{width:100%;min-height:200px;resize:vertical;line-height:1.5;field-sizing:content}
+.nbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 #nBy{margin-top:8px;font-size:12px;color:var(--mut)}
 .xrow{flex-wrap:wrap}.xrow #xTitle{flex:1 1 100%}.xrow select,.xrow input[type=date]{flex:1 1 140px}
 
@@ -912,7 +913,7 @@ dialog.more .count{background:var(--cream);color:var(--dark)}
         <div class="grid2 even" style="margin-top:18px">
           <div class="card">
             <header><h2>Meeting notes</h2><span class="pill" id="nState"></span></header>
-            <div class="pad"><textarea class="in notes" id="nText" rows="9" maxlength="8000" aria-label="Meeting notes" placeholder="What did the board talk about and decide?"></textarea><div class="sub" id="nBy"></div></div>
+            <div class="pad"><div class="nbar"><button type="button" class="btn sm" id="nAgenda">Copy in agenda</button><button type="button" class="btn sm" id="nBullet">&bull; Bullets</button></div><textarea class="in notes" id="nText" rows="9" maxlength="8000" aria-label="Meeting notes" placeholder="What did the board talk about and decide?"></textarea><div class="sub" id="nBy"></div></div>
           </div>
           <div class="card">
             <header><h2>Action items</h2><span class="pill" id="xCount"></span></header>
@@ -2625,6 +2626,40 @@ let nMeet=cur;
 $('#nText').addEventListener('focus',()=>{nMeet=cur});
 $('#nText').addEventListener('input',()=>{nDirty=true;nMeet=nMeet||cur;$('#nState').textContent='Editing';$('#nState').className='pill';clearTimeout(nTimer);nTimer=setTimeout(saveNotes,1500)});
 $('#nText').addEventListener('blur',saveNotes);
+// Notes stay plain text: a bullet is a line that starts with "\u2022 ".
+// execCommand keeps the browser's own undo working and fires the input event that saves.
+function nPut(from,to,text){const t=$('#nText');t.focus();t.setSelectionRange(from,to);
+  if(!document.execCommand(text?'insertText':'delete',false,text)){t.setRangeText(text,from,to,'end');t.dispatchEvent(new Event('input',{bubbles:true}))}}
+$('#nText').addEventListener('beforeinput',e=>{
+  const t=e.target,at=t.selectionStart;if(!e.cancelable||e.isComposing||at!==t.selectionEnd)return;
+  const from=t.value.lastIndexOf('\n',at-1)+1,line=t.value.slice(from,at);
+  // "- " or "* " at the start of a line becomes a bullet
+  if(e.inputType==='insertText'&&e.data===' '&&/^\s*[-*]$/.test(line)){e.preventDefault();nPut(at-1,at,'\u2022 ');return}
+  // Enter starts the next bullet, and on an empty bullet it ends the list
+  if(e.inputType!=='insertLineBreak'&&e.inputType!=='insertParagraph')return;
+  const m=line.match(/^(\s*)\u2022 ?(.*)$/);if(!m)return;
+  const rest=t.value.slice(at).split('\n')[0];
+  e.preventDefault();
+  if(!m[2].trim()&&!rest.trim())nPut(from,at,'');else nPut(at,at,'\n'+m[1]+'\u2022 ')});
+// Keep the typing spot (and the phone keyboard) when a notes button is pressed
+$$('#nAgenda,#nBullet').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+$('#nBullet').addEventListener('click',()=>{
+  const t=$('#nText'),v=t.value,from=v.lastIndexOf('\n',t.selectionStart-1)+1;let to=v.indexOf('\n',t.selectionEnd);if(to<0)to=v.length;
+  const L=v.slice(from,to).split('\n'),full=L.filter(x=>x.trim()),off=full.length&&full.every(x=>/^\s*\u2022/.test(x));
+  const out=L.map(x=>off?x.replace(/^(\s*)\u2022 ?/,'$1'):/^\s*\u2022/.test(x)||L.length>1&&!x.trim()?x:x.replace(/^(\s*)(?:[-*] )?/,'$1\u2022 ')).join('\n');
+  if(v.length-(to-from)+out.length>t.maxLength){toast('The notes are full.');return}
+  nPut(from,to,out)});
+$('#nAgenda').addEventListener('click',()=>{
+  const t=$('#nText'),v=t.value.trimEnd(),A=S.agenda.filter(a=>a.meeting===cur).sort((a,b)=>(a.at||0)-(b.at||0));
+  if(!A.length){toast('This meeting has no agenda items yet.');return}
+  const one=x=>String(x).replace(/\s+/g,' ').trim().toLowerCase(),have=new Set(v.split('\n').map(l=>one(l.replace(/^\s*\d+\.\s/,''))));
+  const add=A.map((a,i)=>({n:i+1,x:String(a.text).replace(/\s+/g,' ').trim()})).filter(a=>!have.has(one(a.x)));
+  if(!add.length){toast('The whole agenda is already in the notes.');return}
+  const B=add.map(a=>a.n+'. '+a.x+'\n\u2022 '),text=(v?'\n\n':'')+B.join('\n\n');
+  if(v.length+text.length>t.maxLength){toast('There isn\'t enough room left in the notes for the agenda.');return}
+  nPut(v.length,t.value.length,text);
+  const spot=v.length+(v?2:0)+B[0].length;t.setSelectionRange(spot,spot);
+  toast(add.length+(add.length===1?' agenda item':' agenda items')+' added to the notes.')});
 addEventListener('pagehide',saveNotes);
 $('#fX').addEventListener('submit',e=>{e.preventDefault();const title=$('#xTitle').value.trim();if(!title)return;
   const f={title,owner:$('#xOwner').value,due:$('#xDue').value,notes:'From the '+fmt(cur,{month:'long',day:'numeric'})+' board meeting',meeting:cur,status:'todo',by:me,at:Date.now()};
@@ -2698,7 +2733,7 @@ show(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home');rende
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='56';
+const BUILD='57';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
